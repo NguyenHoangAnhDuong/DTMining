@@ -9,8 +9,8 @@ Step 06 — Multi-Horizon Target Engineering
     target_logret_h{h}  = ln(Gold Price t+h / Gold Price t)  (log-return h ngày)
     target_date_h{h}    = Date t+h                      (ngày tương lai, để purge split)
 
-  Các cột target gốc từ raw data ("Tomorrow gold price", ...) được GIỮ LẠI để tương thích
-  với XGBoost model cũ. Model mới nên dùng target_price_h{h}.
+  Các cột target gốc từ raw data ("Tomorrow gold price", ...) được giữ lại chỉ để đối chiếu;
+  mọi model dùng target_logret_h{h} (target_price_h{h} để đánh giá trên giá).
 """
 import logging
 

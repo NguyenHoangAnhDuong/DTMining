@@ -1,0 +1,9 @@
+{
+  "cps": 0.3,
+  "window_years": null,
+  "regressors": [
+    "regime_days_Bear",
+    "regime_days_StrongBull",
+    "regime_days_Volatile"
+  ]
+}

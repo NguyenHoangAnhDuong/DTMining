@@ -1,0 +1,140 @@
+{
+  "model": "lstm",
+  "created": "2026-12-01 05:56",
+  "tasks": {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means"
+  },
+  "clustering_algorithm": "kmeans",
+  "horizons": [
+    1,
+    7,
+    30
+  ],
+  "dataset_version": "processed_v3",
+  "target": "target_logret_h{h} (quy đổi ra giá khi đánh giá)",
+  "torch_version": "2.15.0+cpu",
+  "architecture": "LSTM 1 lớp → Dropout → Linear; loss Huber trên target chuẩn hóa; AdamW",
+  "shared_params": true,
+  "tuning": "Optuna TPE, 10 trials, 2 walk-forward folds cuối (purged); mục tiêu = MAE trung bình của cả 2 nhánh → CHUNG tham số cho 2 nhánh",
+  "final_fit": "Số epoch chung = trung vị early stopping (patience 8) theo Val của 2 nhánh × 3 seed; Val: fit Train; Test: refit Train+Val với số epoch trung vị; dự đoán Val/Test = trung bình 3 seed",
+  "runs": {
+    "h1": {
+      "params": {
+        "window": 20,
+        "hidden": 64,
+        "dropout": 0.25502298854208527,
+        "lr": 0.003640499995746935,
+        "weight_decay": 7.742116473996259e-05
+      },
+      "n_epochs": 1,
+      "es_epochs_per_branch": {
+        "base": [
+          1,
+          3,
+          1
+        ],
+        "kmeans": [
+          1,
+          4,
+          1
+        ]
+      },
+      "cv_mae_pct": 0.5818259779938627,
+      "base": {
+        "n_step_features": 18,
+        "rows": {
+          "train": 4210,
+          "val": 521,
+          "test": 777
+        }
+      },
+      "kmeans": {
+        "n_step_features": 22,
+        "rows": {
+          "train": 4210,
+          "val": 521,
+          "test": 777
+        }
+      }
+    },
+    "h7": {
+      "params": {
+        "window": 60,
+        "hidden": 16,
+        "dropout": 0.07336180394137352,
+        "lr": 0.0007060886961125453,
+        "weight_decay": 0.0001256104370001356
+      },
+      "n_epochs": 1,
+      "es_epochs_per_branch": {
+        "base": [
+          1,
+          2,
+          1
+        ],
+        "kmeans": [
+          1,
+          1,
+          3
+        ]
+      },
+      "cv_mae_pct": 1.8412493001007484,
+      "base": {
+        "n_step_features": 18,
+        "rows": {
+          "train": 4164,
+          "val": 515,
+          "test": 771
+        }
+      },
+      "kmeans": {
+        "n_step_features": 22,
+        "rows": {
+          "train": 4164,
+          "val": 515,
+          "test": 771
+        }
+      }
+    },
+    "h30": {
+      "params": {
+        "window": 60,
+        "hidden": 16,
+        "dropout": 0.07336180394137352,
+        "lr": 0.0007060886961125453,
+        "weight_decay": 0.0001256104370001356
+      },
+      "n_epochs": 1,
+      "es_epochs_per_branch": {
+        "base": [
+          1,
+          1,
+          1
+        ],
+        "kmeans": [
+          1,
+          1,
+          1
+        ]
+      },
+      "cv_mae_pct": 3.503432165070005,
+      "base": {
+        "n_step_features": 18,
+        "rows": {
+          "train": 4141,
+          "val": 492,
+          "test": 748
+        }
+      },
+      "kmeans": {
+        "n_step_features": 22,
+        "rows": {
+          "train": 4141,
+          "val": 492,
+          "test": 748
+        }
+      }
+    }
+  }
+}

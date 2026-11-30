@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from source.preprocessing_v3.config import KMEANS_SPLIT_SUFFIX, SPLIT_DIR, TRAIN_END, VAL_END
-from source.preprocessing_v3.step09_clustering import REGIMES
+from source.preprocessing_v3.step08_clustering import REGIMES
 
 GOLD_PX = "Gold Price"
 GOLD_LR = "Gold Price_logret"

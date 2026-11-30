@@ -1,0 +1,129 @@
+{
+  "model": "lightgbm",
+  "created": "2026-12-01 05:25",
+  "tasks": {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means"
+  },
+  "clustering_algorithm": "kmeans",
+  "horizons": [
+    1,
+    7,
+    30
+  ],
+  "dataset_version": "processed_v3",
+  "target": "target_logret_h{h} (quy đổi ra giá khi đánh giá)",
+  "lightgbm_version": "4.7.0",
+  "features": "Dùng chung feature dạng bảng với XGBoost (xgboost_model/features.py)",
+  "shared_params": true,
+  "tuning": "Optuna TPE, 30 trials, 3 walk-forward folds cuối (purged); mục tiêu = MAE trung bình của cả 2 nhánh → CHUNG tham số cho 2 nhánh",
+  "final_fit": "Số cây chung (trung bình early stopping theo Val của 2 nhánh); Val: fit Train; Test: fit Train+Val; trung bình 5 seed",
+  "importance": "gain (chuẩn hóa tổng = 1, trung bình các seed)",
+  "runs": {
+    "h1": {
+      "params": {
+        "learning_rate": 0.030050223413651996,
+        "num_leaves": 31,
+        "max_depth": 2,
+        "min_child_samples": 45,
+        "subsample": 0.638414291494302,
+        "colsample_bytree": 0.5947934560076915,
+        "reg_alpha": 0.015116975398796294,
+        "reg_lambda": 0.567916050853342,
+        "min_split_gain": 0.0010865447274126141
+      },
+      "n_trees": 16,
+      "es_trees_per_branch": {
+        "base": 23,
+        "kmeans": 10
+      },
+      "cv_mae_pct": 0.6041646345358413,
+      "base": {
+        "rows": {
+          "train": 4229,
+          "val": 521,
+          "test": 777
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4229,
+          "val": 521,
+          "test": 777
+        },
+        "n_features": 77
+      }
+    },
+    "h7": {
+      "params": {
+        "learning_rate": 0.029766588987745944,
+        "num_leaves": 26,
+        "max_depth": 4,
+        "min_child_samples": 26,
+        "subsample": 0.5246888091361738,
+        "colsample_bytree": 0.540687825055637,
+        "reg_alpha": 0.0061421664108106165,
+        "reg_lambda": 0.19125372911618366,
+        "min_split_gain": 0.02495364126640357
+      },
+      "n_trees": 12,
+      "es_trees_per_branch": {
+        "base": 3,
+        "kmeans": 22
+      },
+      "cv_mae_pct": 1.9021837702162747,
+      "base": {
+        "rows": {
+          "train": 4223,
+          "val": 515,
+          "test": 771
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4223,
+          "val": 515,
+          "test": 771
+        },
+        "n_features": 77
+      }
+    },
+    "h30": {
+      "params": {
+        "learning_rate": 0.0244781691089157,
+        "num_leaves": 36,
+        "max_depth": 2,
+        "min_child_samples": 23,
+        "subsample": 0.9476162908435813,
+        "colsample_bytree": 0.5346341872770577,
+        "reg_alpha": 0.031729274590737634,
+        "reg_lambda": 0.531324576843337,
+        "min_split_gain": 0.2763431576483552
+      },
+      "n_trees": 4,
+      "es_trees_per_branch": {
+        "base": 3,
+        "kmeans": 5
+      },
+      "cv_mae_pct": 3.777355370911137,
+      "base": {
+        "rows": {
+          "train": 4200,
+          "val": 492,
+          "test": 748
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4200,
+          "val": 492,
+          "test": 748
+        },
+        "n_features": 77
+      }
+    }
+  }
+}

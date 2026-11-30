@@ -60,7 +60,7 @@ def preprocessing_report(name: str) -> pd.DataFrame:
 @st.cache_data(show_spinner="Đang gán giai đoạn thị trường…", ttl=TTL)
 def regime_history() -> pd.DataFrame:
     """Giai đoạn thị trường cho toàn bộ lịch sử (K-Means đã fit trên Train)."""
-    from source.preprocessing_v3.step09_clustering import assign_regime
+    from source.preprocessing_v3.step08_clustering import assign_regime
 
     df = assign_regime(base_dataset())
     return df[["Date", "Gold Price", "market_phase"]].dropna(subset=["market_phase"])
@@ -112,7 +112,7 @@ def available_models() -> list[str]:
 # ── Dự đoán ────────────────────────────────────────────────────────────────
 @st.cache_resource(show_spinner="Đang nạp mô hình…")
 def _warm_model(model: str):
-    """Import module model một lần cho cả server (xgboost, optuna, sklearn…)."""
+    """Import module model một lần cho cả server (xgboost, lightgbm, torch, prophet…)."""
     from source.services.forecast_service import _predictor
 
     return _predictor(model)

@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from source.preprocessing_v3.config import BASE_DATASET, KMEANS_SPLIT_SUFFIX, SPLIT_DIR
 import source.preprocessing_v3.step07_split      as s07
-import source.preprocessing_v3.step09_clustering as s09
+import source.preprocessing_v3.step08_clustering as s09
 
 
 def run():

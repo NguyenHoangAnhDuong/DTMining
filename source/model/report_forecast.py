@@ -19,6 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.stats import binomtest, wilcoxon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -26,7 +27,7 @@ from source.model.common.data import REGIME_FEATURES
 from source.model.common.intervals import LEVELS, apply_widths, fit_widths, interval_scores, winkler
 from source.model.common.metrics import diebold_mariano, dm_on_losses, metrics_by_group
 from source.preprocessing_v3.config import BRANCHES, FORECAST_RESULTS, HORIZONS, ROOT_DIR
-from source.preprocessing_v3.step09_clustering import REGIME_LABELS_VI, REGIMES
+from source.preprocessing_v3.step08_clustering import REGIME_LABELS_VI, REGIMES
 
 logger = logging.getLogger(__name__)
 
@@ -152,15 +153,89 @@ def interval_analysis(preds: pd.DataFrame):
     return wide[cols], reg_w, curves
 
 
+MODEL_INFO = {
+    "xgboost":  ("Cây gradient boosting (bảng)", "lag/rolling của return, MA gap, sự kiện, lịch",
+                 "thêm cột nhãn giai đoạn (one-hot + regime_id)"),
+    "lightgbm": ("Cây gradient boosting (bảng, mọc theo lá)", "dùng chung feature với XGBoost",
+                 "thêm cột nhãn giai đoạn (one-hot + regime_id)"),
+    "sarimax":  ("Thống kê, không gian trạng thái", "ARMA trên log-return ngày + exog trễ 1 phiên, mùa vụ tuần (s=5)",
+                 "dummy giai đoạn làm exog → drift riêng mỗi giai đoạn"),
+    "prophet":  ("Phân rã xu hướng + mùa vụ", "log-giá, xu hướng từng đoạn, mùa vụ năm/tuần; refit cuốn chiếu mỗi tháng",
+                 "số phiên tích lũy ở mỗi giai đoạn → độ dốc xu hướng theo giai đoạn"),
+    "lstm":     ("Mạng nơ-ron hồi quy", "cửa sổ chuỗi feature từng bước đã chuẩn hóa; trung bình 3 seed",
+                 "one-hot giai đoạn ở mọi bước thời gian của cửa sổ"),
+}
+
+
+def model_table(models: list[str]) -> pd.DataFrame:
+    return pd.DataFrame([{"model": m, "loại": MODEL_INFO.get(m, ("", "", ""))[0],
+                          "đầu vào": MODEL_INFO.get(m, ("", "", ""))[1],
+                          "nhánh kmeans": MODEL_INFO.get(m, ("", "", ""))[2]} for m in models])
+
+
+def cross_model(metrics: pd.DataFrame) -> pd.DataFrame:
+    """Bảng MASE Test: hàng = model × nhánh, cột = h; thêm hàng naive."""
+    t = metrics[metrics["split"] == "test"].copy()
+    t["cấu hình"] = np.where(t["branch"] == "naive", "naive", t["model"] + " · " + t["branch"])
+    wide = t.drop_duplicates(["cấu hình", "horizon"]).pivot(index="cấu hình", columns="horizon", values="MASE")
+    wide.columns = [f"MASE h={h}" for h in wide.columns]
+    wide["MASE TB"] = wide.mean(axis=1)
+    return wide.sort_values("MASE TB").reset_index()
+
+
+def _is_regime_feature(f: str) -> bool:
+    return f in REGIME_FEATURES or f.startswith("regime_days_")
+
+
+def calibration_analysis(curves: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Hiệu chỉnh CÓ ĐIỀU KIỆN theo giai đoạn: trong từng giai đoạn, khoảng p% có thực sự chứa giá thật p% số lần?
+    Kiểm định nhị thức coverage = mức danh nghĩa; sai số h bước chồng lấn nên dùng cỡ mẫu hiệu dụng n/h (thận trọng).
+    So sánh 2 nhánh: Wilcoxon cặp trên |lệch coverage| ghép theo (model, h, giai đoạn).
+    """
+    rows = []
+    for (model, h, branch, lv), (test, lo, hi) in curves.items():
+        hit = ((test["y_true"] >= lo) & (test["y_true"] <= hi)).to_numpy()
+        for r, idx in test.groupby("regime_label").groups.items():
+            idx = np.asarray(idx)
+            n, cov = len(idx), float(hit[idx].mean())
+            n_eff = max(1, int(round(n / h)))
+            rows.append({"model": model, "horizon": h, "level_%": int(lv * 100), "branch": branch, "regime": r,
+                         "n": n, "n_eff": n_eff, "coverage_%": cov * 100, "lệch_%": cov * 100 - lv * 100,
+                         "p_binom": binomtest(int(round(cov * n_eff)), n_eff, lv).pvalue})
+    det = pd.DataFrame(rows)
+    det["lệch_có_ý_nghĩa"] = det["p_binom"] < ALPHA
+    det["regime"] = pd.Categorical(det["regime"], REGIMES, ordered=True)
+    det = det.sort_values(["level_%", "model", "horizon", "regime", "branch"]).reset_index(drop=True)
+
+    summ = []
+    for lv, g in det.groupby("level_%"):
+        w = g.pivot_table(index=["model", "horizon", "regime"], columns="branch", values="lệch_%", observed=True).dropna()
+        stat = wilcoxon(w["kmeans"].abs(), w["base"].abs(), alternative="less")
+        row = {"level_%": lv, "n_cấu_hình": len(w)}
+        for b in ("base", "kmeans"):
+            gb = g[g["branch"] == b]
+            row[f"lệch_TB_{b}"] = gb["lệch_%"].abs().mean()
+            row[f"lệch_max_{b}"] = gb["lệch_%"].abs().max()
+            row[f"số_lệch_có_ý_nghĩa_{b}"] = int(gb["lệch_có_ý_nghĩa"].sum())
+            vol = gb[gb["regime"] == "Volatile"]["coverage_%"]
+            row[f"coverage_Volatile_{b}"] = vol.mean() if len(vol) else np.nan
+        row["Wilcoxon_p"] = float(stat.pvalue)
+        summ.append(row)
+    return det, pd.DataFrame(summ)
+
+
 def regime_importance(imps: pd.DataFrame) -> pd.DataFrame:
     if imps.empty:
         return pd.DataFrame()
     rows = []
     for (model, h), g in imps[imps["branch"] == "kmeans"].groupby(["model", "horizon"]):
+        if g["feature"].map(_is_regime_feature).all():
+            continue   # model chỉ báo cáo hệ số giai đoạn (Prophet) → tỷ trọng luôn 100%, không có ý nghĩa
         g = g.sort_values("importance_gain", ascending=False).reset_index(drop=True)
         g["rank"] = np.arange(1, len(g) + 1)
         share = g["importance_gain"] / g["importance_gain"].sum() * 100
-        reg = g[g["feature"].isin(REGIME_FEATURES)]
+        reg = g[g["feature"].map(_is_regime_feature)]
         rows.append({"model": model, "horizon": h, "n_features": len(g),
                      "tổng_gain_regime_%": float(share[reg.index].sum()),
                      "rank_tốt_nhất": int(reg["rank"].min()) if len(reg) else np.nan,
@@ -168,7 +243,147 @@ def regime_importance(imps: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _regime_usage(model: str, reg_imp: pd.DataFrame) -> str:
+    if not reg_imp.empty and model in set(reg_imp["model"]):
+        return f"{reg_imp.loc[reg_imp['model'] == model, 'tổng_gain_regime_%'].mean():.1f}%"
+    return {"prophet": "drift theo giai đoạn", "lstm": "không đo được"}.get(model, "")
+
+
+def model_summary(metrics, cmp_test, int_tbl, reg_imp, models) -> pd.DataFrame:
+    test = metrics[metrics["split"] == "test"]
+    rows = []
+    for m in models:
+        c, i = cmp_test[cmp_test["model"] == m], int_tbl[int_tbl["model"] == m]
+        mase = {b: test[(test["model"] == m) & (test["branch"] == b)]["MASE"].mean() for b in ("base", "kmeans")}
+        rows.append({
+            "model": m, "MASE_TB_base": mase["base"], "MASE_TB_kmeans": mase["kmeans"],
+            "ΔMAE_TB_%": c["ΔMAE_%"].mean(),
+            "DM: kmeans tốt hơn": f"{(c['kết_luận'] == 'K-Means TỐT HƠN').sum()}/{len(c)}",
+            "DM: kmeans kém hơn": f"{(c['kết_luận'] == 'K-Means KÉM HƠN').sum()}/{len(c)}",
+            "ΔWinkler_TB_%": i["Δwinkler_%"].mean(),
+            "dùng giai đoạn": _regime_usage(m, reg_imp),
+        })
+    return pd.DataFrame(rows)
+
+
+def conclusion_lines(metrics, cmp_test, summ, cal_summ) -> list[str]:
+    out = []
+    cm = cross_model(metrics)
+    cm = cm[cm["cấu hình"] != "naive"]
+    best, worst = cm.iloc[0], cm.iloc[-1]
+    n_below = int((cm["MASE TB"] < 1).sum())
+    out.append(f"Cấu hình tốt nhất theo MASE trung bình 3 khoảng: **{best['cấu hình']}** (MASE {best['MASE TB']:.4f}); "
+               f"{n_below}/{len(cm)} cấu hình có MASE trung bình < 1. Không model nào vượt naive rõ rệt, "
+               "phù hợp với giả thuyết giá vàng ngắn hạn gần như bước ngẫu nhiên.")
+    out.append(f"Kém nhất: **{worst['cấu hình']}** (MASE {worst['MASE TB']:.4f}).")
+    flagged = False
+    for _, r in cmp_test[cmp_test["kết_luận"] != "Không khác biệt có ý nghĩa"].iterrows():
+        usage = summ.loc[summ["model"] == r["model"], "dùng giai đoạn"].iloc[0]
+        txt = (f"{r['model']} h={int(r['horizon'])}: {r['kết_luận'].lower()} có ý nghĩa "
+               f"(ΔMAE {r['ΔMAE_%']:+.2f}%, p = {r['p_value']:.4f}).")
+        if usage.endswith("%") and float(usage[:-1]) < 1:
+            flagged = True
+            txt += (f" **Lưu ý:** feature giai đoạn chỉ chiếm {usage} importance trong nhánh kmeans, nên khác biệt "
+                    "nhiều khả năng là nhiễu ngẫu nhiên (bốc mẫu/cột), không phải từ thông tin phân lớp.")
+        out.append(txt)
+    out.append("Vì sao dự đoán điểm không cải thiện: nhãn K-Means là hàm của xu hướng 60 phiên và biến động 20 phiên — "
+               "những đại lượng model đã có sẵn trong feature (vd. `gold_lr_mean60`, `gold_lr_std20`), nên nhãn không "
+               "mang thêm thông tin về HƯỚNG giá. Thông tin nó nén lại là về MỨC RỦI RO.")
+    better = summ[summ["ΔWinkler_TB_%"] < 0]["model"].tolist()
+    out.append(f"Khoảng dự đoán theo giai đoạn giảm Winkler trung bình ở {len(better)}/{len(summ)} model "
+               f"({', '.join(better)}); Winkler gộp mọi ngày nên chênh lệch nhỏ (ngày Volatile chỉ chiếm ít).")
+    cal_txt = ""
+    if not cal_summ.empty:
+        parts = []
+        for _, r in cal_summ.iterrows():
+            parts.append(f"khoảng {int(r['level_%'])}%: lệch coverage TB theo giai đoạn {r['lệch_TB_base']:.1f} → "
+                         f"{r['lệch_TB_kmeans']:.1f} điểm %, số cấu hình lệch có ý nghĩa {int(r['số_lệch_có_ý_nghĩa_base'])}"
+                         f" → {int(r['số_lệch_có_ý_nghĩa_kmeans'])}/{int(r['n_cấu_hình'])}, coverage ở Volatile "
+                         f"{r['coverage_Volatile_base']:.1f}% → {r['coverage_Volatile_kmeans']:.1f}% "
+                         f"(Wilcoxon p = {r['Wilcoxon_p']:.2g})")
+        out.append("**Hiệu chỉnh theo giai đoạn (mục 6) — nơi K-Means thực sự có ích:** " + "; ".join(parts) + ".")
+        n_b = int(cal_summ["số_lệch_có_ý_nghĩa_base"].sum())
+        n_k = int(cal_summ["số_lệch_có_ý_nghĩa_kmeans"].sum())
+        cal_txt = (f" Ngược lại, K-Means **giúp khoảng dự đoán đáng tin cậy trong từng giai đoạn**: không phân lớp thì "
+                   f"khoảng bị lệch có ý nghĩa thống kê ở {n_b} cấu hình (chủ yếu giai đoạn biến động mạnh — đúng lúc "
+                   f"rủi ro cao nhất), có phân lớp còn {n_k}.")
+    out.append("**Kết luận chung:** trên Test 2020–2022, phân lớp K-Means trước khi dự đoán **không cải thiện có ý nghĩa "
+               "dự đoán giá** (hướng đi của giá)" + (" khi xét đúng nguồn gốc khác biệt" if flagged else "") + "." + cal_txt)
+    return out
+
+
+def prophet_drift(imps: pd.DataFrame) -> pd.DataFrame:
+    if imps.empty or "drift_per_day" not in imps:
+        return pd.DataFrame()
+    d = imps[(imps["model"] == "prophet") & imps["drift_per_day"].notna()].drop_duplicates("feature")
+    return pd.DataFrame({"giai đoạn": d["feature"].str.removeprefix("regime_days_").to_numpy(),
+                         "drift_%/năm": (pd.to_numeric(d["drift_per_day"]) * 252 * 100).to_numpy()})
+
+
+def drift_note(drift: pd.DataFrame) -> list[str]:
+    if drift.empty:
+        return []
+    big = drift[drift["drift_%/năm"].abs() >= 20]
+    if big.empty:
+        return []
+    parts = ", ".join(f"{r['giai đoạn']} {r['drift_%/năm']:+.0f}%/năm" for _, r in big.iterrows())
+    return [f"Prophet nhánh kmeans học drift theo giai đoạn rất lớn ({parts}) và giữ nguyên khi dự đoán xa, "
+            "nên sai số tăng mạnh theo h — lý do nhánh kmeans của Prophet kém nhất."]
+
+
 # ── hình ───────────────────────────────────────────────────────────────────
+def fig_all_models(metrics: pd.DataFrame):
+    """MASE trên Test của mọi model × nhánh, mỗi khoảng dự đoán một ô."""
+    test = metrics[(metrics["split"] == "test") & (metrics["branch"] != "naive")]
+    models = sorted(test["model"].unique())
+    fig, axes = plt.subplots(1, len(HORIZONS), figsize=(16, 4.8), sharey=True)
+    x = np.arange(len(models))
+    for ax, h in zip(axes, HORIZONS):
+        g = test[test["horizon"] == h]
+        for j, br in enumerate(["base", "kmeans"]):
+            vals = [g[(g["model"] == m) & (g["branch"] == br)]["MASE"].mean() for m in models]
+            ax.bar(x + (j - .5) * .38, vals, .38, color=COLORS[br], label=LABELS[br])
+        ax.axhline(1, color="black", ls="--", lw=.8)
+        ax.set_xticks(x, [m.upper() for m in models], fontsize=8)
+        ax.set_title(f"h = {h}"); ax.grid(alpha=.3, axis="y")
+    axes[0].set_ylim(max(0, test["MASE"].min() - .05), test["MASE"].max() + .03)
+    axes[0].set_ylabel("MASE (< 1 là tốt hơn naive, đường đứt)"); axes[0].legend(fontsize=8)
+    fig.suptitle("So sánh mọi model — MASE trên Test (2020–2022)")
+    fig.tight_layout(); fig.savefig(FIG_DIR / "all_models_mase.png", dpi=120); plt.close(fig)
+def fig_calibration(det: pd.DataFrame):
+    """Coverage theo giai đoạn: cột = trung bình mọi model × h, chấm = từng cấu hình; đường đứt = mức danh nghĩa."""
+    levels = sorted(det["level_%"].unique())
+    fig, axes = plt.subplots(1, len(levels), figsize=(15, 5), sharey=True)
+    rng = np.random.default_rng(0)
+    x = np.arange(len(REGIMES))
+    for ax, lv in zip(np.atleast_1d(axes), levels):
+        g = det[det["level_%"] == lv]
+        for j, br in enumerate(["base", "kmeans"]):
+            gb = g[g["branch"] == br]
+            means = [gb[gb["regime"] == r]["coverage_%"].mean() for r in REGIMES]
+            pos = x + (j - .5) * .38
+            ax.bar(pos, means, .38, color=COLORS[br], alpha=.85, label=LABELS[br])
+            for i, r in enumerate(REGIMES):
+                v = gb[gb["regime"] == r]
+                for sig_flag, mk, sz in ((False, "o", 9), (True, "x", 26)):
+                    vv = v[v["lệch_có_ý_nghĩa"] == sig_flag]
+                    ax.scatter(pos[i] + rng.uniform(-.1, .1, len(vv)), vv["coverage_%"], s=sz, marker=mk,
+                               color="black", alpha=.45 if not sig_flag else .8, zorder=3, linewidths=1)
+            sig = gb.groupby("regime", observed=True)["lệch_có_ý_nghĩa"].sum()
+            for i, r in enumerate(REGIMES):
+                if sig.get(r, 0):
+                    ax.annotate(f"{int(sig[r])} lệch\ncó ý nghĩa", (pos[i], 101), ha="center", fontsize=7,
+                                color=COLORS[br])
+        ax.axhline(lv, color="black", ls="--", lw=1)
+        ax.set_xticks(x, [f"{r}\n({REGIME_LABELS_VI[r]})" for r in REGIMES], fontsize=8)
+        ax.set_title(f"Khoảng {lv}%"); ax.grid(alpha=.3, axis="y"); ax.set_ylim(45, 106)
+    np.atleast_1d(axes)[0].set_ylabel("Coverage thực tế trên Test (%)")
+    np.atleast_1d(axes)[0].legend(fontsize=8, loc="lower left")
+    fig.suptitle("Khoảng dự đoán có đáng tin trong TỪNG giai đoạn không? (đường đứt = mức danh nghĩa; "
+                 "chấm = từng model × h)")
+    fig.tight_layout(); fig.savefig(FIG_DIR / "calibration_by_regime.png", dpi=120); plt.close(fig)
+
+
 def fig_mase(metrics: pd.DataFrame, model: str):
     test = metrics[(metrics["split"] == "test") & metrics["model"].isin([model, "naive"])]
     fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -265,7 +480,11 @@ def fig_interval_regime(reg_int: pd.DataFrame, model: str, level: int = 80):
 
 
 # ── báo cáo ────────────────────────────────────────────────────────────────
-def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, models):
+def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, models, imps, cal_det, cal_summ):
+    summ = model_summary(metrics, cmp_test, int_tbl, reg_imp, models)
+    conclusions = conclusion_lines(metrics, cmp_test, summ, cal_summ)
+    drift = prophet_drift(imps)
+    conclusions[-1:-1] = drift_note(drift)   # chèn trước dòng kết luận chung
     disp = lambda df: df.assign(branch=df["branch"].map(LABELS))[
         ["model", "branch", "horizon", "MAE", "RMSE", "MAPE", "R2", "MASE", "DA", "n"]]
     test_tbl = disp(metrics[metrics["split"] == "test"].sort_values(["horizon", "model", "branch"]))
@@ -292,13 +511,15 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
         "",
         "- **Câu hỏi:** phân lớp giai đoạn thị trường bằng K-Means trước khi dự đoán có giúp dự đoán giá vàng tốt hơn không?",
         "- **Nhánh không phân lớp (base):** dữ liệu `*_base.csv` → feature riêng của từng model.",
-        "- **Nhánh có phân lớp (kmeans):** dữ liệu `*_kmeans.csv` → cùng feature đó + nhãn giai đoạn do `kmeans.joblib` gán "
-        f"(`{'`, `'.join(REGIME_FEATURES)}`).",
-        "- Trong cùng một model, hai nhánh dùng **cùng các dòng dữ liệu, cùng feature gốc, cùng target, cùng quy trình tuning** "
+        "- **Nhánh có phân lớp (kmeans):** dữ liệu `*_kmeans.csv` → cùng feature đó + thông tin giai đoạn do `kmeans.joblib` gán; "
+        "mỗi model đưa giai đoạn vào theo cách phù hợp với nó (xem mục 3).",
+        "- Trong cùng một model, hai nhánh dùng **cùng các dòng dữ liệu, cùng feature gốc, cùng target và CÙNG MỘT bộ tham số** "
         "→ khác biệt chỉ đến từ thông tin phân lớp.",
         "- Target: log-return h phiên tới; giá dự đoán = giá hôm nay × exp(ŷ). Đánh giá trên giá (USD/oz).",
-        "- Tuning: Optuna trên walk-forward folds cuối của Train (có purge theo ngày target). "
-        "Validation: fit Train + early stopping. Test: refit Train+Val, đánh giá trên 2020–2022.",
+        "- **Tham số dùng chung cho 2 nhánh:** mỗi model tune MỘT lần cho mỗi h trên các fold walk-forward của Train "
+        "(có purge theo ngày target), mục tiêu = sai số trung bình của CẢ 2 nhánh (SARIMAX: tổng AIC), nên tham số "
+        "không nghiêng về nhánh nào; số cây / số epoch cũng dùng chung. Model cây và LSTM lấy trung bình nhiều seed. "
+        "Validation = model fit trên Train, Test = model fit lại trên Train+Val, đánh giá trên 2020–2022.",
         "- **Naive baseline:** giá t+h = giá t. **MASE < 1** nghĩa là tốt hơn naive.",
         "- **Diebold-Mariano (DM):** kiểm định sai số tuyệt đối của 2 nhánh có khác nhau thật không "
         f"(DM < 0: K-Means sai số nhỏ hơn; có ý nghĩa nếu p < {ALPHA}).",
@@ -310,8 +531,32 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
         f"{beats_naive}/{len(naive_test)} cấu hình tốt hơn naive.",
         f"2. **Khoảng dự đoán (độ tin cậy):** K-Means tốt hơn có ý nghĩa ở {i_better}/{len(int_tbl)} cấu hình "
         f"(h × mức tin cậy), kém hơn ở {i_worse}; Winkler score thay đổi trung bình {i_delta:+.2f}% (âm = tốt hơn).",
+        f"3. **Độ tin cậy theo giai đoạn (mục 6):** số cấu hình (model × h × giai đoạn) có khoảng dự đoán lệch "
+        f"có ý nghĩa thống kê: không phân lớp {int(cal_summ['số_lệch_có_ý_nghĩa_base'].sum())}, có phân lớp "
+        f"{int(cal_summ['số_lệch_có_ý_nghĩa_kmeans'].sum())} (trên {int(cal_summ['n_cấu_hình'].sum())}).",
         "",
-        "## 3. Dự đoán điểm — có phân lớp vs không phân lớp",
+        "### Theo từng model",
+        "",
+        _md_table(summ, "{:.3f}"),
+        "",
+        "Cột *dùng giai đoạn*: tỷ trọng importance của feature giai đoạn trong nhánh kmeans (XGBoost/LightGBM: gain, "
+        "SARIMAX: |z|). Nếu ≈ 0% thì model không dùng thông tin phân lớp (2 nhánh gần như trùng nhau).",
+        "",
+        "### Nhận xét",
+        "",
+        *[f"- {c}" for c in conclusions],
+        "",
+        "## 3. Các model và so sánh giữa các model",
+        "",
+        _md_table(model_table(models)),
+        "",
+        "### So sánh giữa các model (MASE trên Test, < 1 là tốt hơn naive)",
+        "",
+        _md_table(cross_model(metrics), "{:.4f}"),
+        "",
+        "![So sánh giữa các model](figures/all_models_mase.png)",
+        "",
+        "## 4. Dự đoán điểm — có phân lớp vs không phân lớp",
         "",
         _md_table(cmp_test, "{:.4f}"),
         "",
@@ -321,7 +566,7 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
                   f"![Lợi thế tích lũy {m}](figures/{m}_cumulative_advantage.png)", ""]
 
     lines += [
-        "## 4. Khoảng dự đoán — có phân lớp vs không phân lớp",
+        "## 5. Khoảng dự đoán — có phân lớp vs không phân lớp",
         "",
         "Hiệu chỉnh trên sai số out-of-fold walk-forward 2004–2017 (đủ mọi giai đoạn), đánh giá trên Test. "
         "Nhánh base dùng một độ rộng chung; nhánh kmeans dùng độ rộng theo giai đoạn do K-Means gán. "
@@ -338,10 +583,10 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
         v80 = vol_rows[vol_rows["level_%"] == 80]
         c80 = cal_rows[cal_rows["level_%"] == 80]
         lines += [
-            f"- Giai đoạn **Volatile** (khoảng 80%): coverage base trung bình {v80['coverage_%_base'].mean():.1f}% "
+            f"- Giai đoạn **Volatile** (khoảng 80%, trung bình mọi model × h): coverage base {v80['coverage_%_base'].mean():.1f}% "
             f"→ kmeans {v80['coverage_%_kmeans'].mean():.1f}%; độ rộng {v80['width_usd_base'].mean():.1f} → "
             f"{v80['width_usd_kmeans'].mean():.1f} USD.",
-            f"- Giai đoạn **Bull** (khoảng 80%): coverage base {c80['coverage_%_base'].mean():.1f}% → "
+            f"- Giai đoạn **Bull** (khoảng 80%, trung bình mọi model × h): coverage base {c80['coverage_%_base'].mean():.1f}% → "
             f"kmeans {c80['coverage_%_kmeans'].mean():.1f}%; độ rộng {c80['width_usd_base'].mean():.1f} → "
             f"{c80['width_usd_kmeans'].mean():.1f} USD.",
             "",
@@ -351,7 +596,27 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
                   f"![Coverage theo giai đoạn {m}](figures/{m}_interval_coverage_by_regime.png)", ""]
 
     lines += [
-        "## 5. Chi tiết chỉ số dự đoán điểm trên Test",
+        f"## 6. Độ tin cậy của khoảng dự đoán trong từng giai đoạn",
+        "",
+        "Một khoảng 80% tốt phải chứa giá thật khoảng 80% số lần **trong mọi điều kiện thị trường**, không chỉ trung bình. "
+        "Bảng dưới đo coverage trong từng giai đoạn trên Test; *lệch có ý nghĩa* = kiểm định nhị thức coverage = mức danh "
+        f"nghĩa bác bỏ ở α = {ALPHA} (cỡ mẫu hiệu dụng n/h vì sai số h bước chồng lấn). Wilcoxon (một phía) kiểm định "
+        "|lệch| của nhánh kmeans nhỏ hơn nhánh base trên cùng (model, h, giai đoạn).",
+        "",
+        _md_table(cal_summ, "{:.3f}"),
+        "",
+        "![Hiệu chỉnh theo giai đoạn](figures/calibration_by_regime.png)",
+        "",
+        "Các cấu hình lệch có ý nghĩa:",
+        "",
+        _md_table(cal_det[cal_det["lệch_có_ý_nghĩa"]].drop(columns="lệch_có_ý_nghĩa"), "{:.3f}"),
+        "",
+        "- Không phân lớp: một độ rộng chung cho mọi ngày → **quá hẹp khi biến động mạnh** (giá thật rơi ra ngoài "
+        "nhiều hơn danh nghĩa) và **quá rộng khi thị trường êm**.",
+        "- Có phân lớp: K-Means gán giai đoạn trước, độ rộng hiệu chỉnh riêng cho từng giai đoạn → khoảng nới ra đúng "
+        "lúc rủi ro cao, thu hẹp khi êm.",
+        "",
+        "## 7. Chi tiết chỉ số dự đoán điểm trên Test",
         "",
         "MAE, RMSE: USD/oz · MAPE: % · DA: % dự đoán đúng chiều tăng/giảm.",
         "",
@@ -362,7 +627,7 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
         lines += [f"![Dự đoán {m}](figures/{m}_test_predictions.png)", ""]
 
     lines += [
-        "## 6. Dự đoán điểm theo từng giai đoạn thị trường (Test)",
+        "## 8. Dự đoán điểm theo từng giai đoạn thị trường (Test)",
         "",
         "Cho biết phân lớp giúp/hại ở giai đoạn nào.",
         "",
@@ -374,25 +639,41 @@ def write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, m
 
     if not reg_imp.empty:
         lines += [
-            "## 7. Model có dùng thông tin phân lớp không? (Feature importance, nhánh kmeans)",
+            "## 9. Model có dùng thông tin phân lớp không? (Feature importance, nhánh kmeans)",
+            "",
+            "XGBoost/LightGBM: gain · SARIMAX: |z| của hệ số exog. Prophet: xem hệ số drift theo giai đoạn "
+            "trong `prophet/feature_importance.csv`. LSTM không có importance.",
             "",
             _md_table(reg_imp, "{:.2f}"),
             "",
         ]
+    if not drift.empty:
+        lines += [
+            "### Prophet — độ dốc xu hướng cộng thêm theo giai đoạn (so với Bull)",
+            "",
+            "Hệ số của regressor *số phiên tích lũy ở giai đoạn R*, quy ra %/năm (252 phiên).",
+            "",
+            _md_table(drift, "{:+.2f}"),
+            "",
+        ]
 
     lines += [
-        "## 8. Dự đoán điểm trên Validation (2018–2019)",
+        "## 10. Dự đoán điểm trên Validation (2018–2019)",
         "",
         _md_table(cmp_val, "{:.4f}"),
         "",
         _md_table(val_tbl),
         "",
-        "## 9. Ghi chú khi đọc kết quả",
+        "## 11. Ghi chú khi đọc kết quả",
         "",
         "- R² trên giá luôn cao vì giá hôm nay đã giải thích gần hết giá ngày mai; hãy so MASE và DA với naive.",
         "- Dự đoán giá vàng ngắn hạn gần như bước ngẫu nhiên: MASE quanh 1 và DA quanh 50% là bình thường. "
         "Điểm cần đọc là **chênh lệch giữa 2 nhánh** và **kiểm định DM**.",
         "- Val không có giai đoạn Volatile (xem `results/kmeans/result_k_mean.md`), nên Test là căn cứ chính.",
+        "- 2 nhánh dùng chung tham số nên chênh lệch không còn lẫn nhiễu do tuning. Một kết quả DM có ý nghĩa chỉ nên "
+        "quy cho K-Means khi model thực sự dùng feature giai đoạn (mục 2, mục 9).",
+        f"- Kiểm định trên {len(cmp_test)} cặp (model × h): với α = {ALPHA}, kỳ vọng khoảng "
+        f"{len(cmp_test) * ALPHA:.2f} kết quả 'có ý nghĩa' chỉ do ngẫu nhiên.",
         "",
     ]
     (FORECAST_RESULTS / "result_forecast.md").write_text("\n".join(lines), encoding="utf-8")
@@ -414,6 +695,10 @@ def run():
     reg.to_csv(FORECAST_RESULTS / "result_forecast_by_regime.csv", index=False)
     int_tbl.to_csv(FORECAST_RESULTS / "result_forecast_intervals.csv", index=False)
     int_reg.to_csv(FORECAST_RESULTS / "result_forecast_intervals_by_regime.csv", index=False)
+    cal_det, cal_summ = calibration_analysis(curves)
+    cal_det.to_csv(FORECAST_RESULTS / "result_forecast_calibration.csv", index=False)
+    cal_summ.to_csv(FORECAST_RESULTS / "result_forecast_calibration_summary.csv", index=False)
+    fig_calibration(cal_det)
 
     for m in models:
         fig_mase(metrics, m)
@@ -423,7 +708,8 @@ def run():
         fig_intervals(curves, m)
         fig_interval_regime(int_reg, m)
 
-    write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, models)
+    fig_all_models(metrics)
+    write_markdown(metrics, cmp_test, cmp_val, reg, reg_imp, int_tbl, int_reg, models, imps, cal_det, cal_summ)
     logger.info("Forecast report → %s", FORECAST_RESULTS / "result_forecast.md")
 
 

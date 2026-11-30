@@ -1,0 +1,448 @@
+model,branch,horizon,feature,importance_gain
+lightgbm,base,1,f_Gold Price_logret,0.004178652173802715
+lightgbm,base,1,f_Silver_logret,0.013464471658121372
+lightgbm,base,1,f_Copper_logret,0.026490139132704114
+lightgbm,base,1,f_Palladium_logret,0.0
+lightgbm,base,1,f_Platinum_logret,0.004028711637309679
+lightgbm,base,1,f_Iron Price_logret,0.0
+lightgbm,base,1,f_U.S dollar index_logret,0.0040454828248291325
+lightgbm,base,1,f_DJI_logret,0.008076195921415785
+lightgbm,base,1,f_S&P 500_logret,0.020325433567637937
+lightgbm,base,1,f_U.S Treasury_logret,0.06921365863727177
+lightgbm,base,1,f_CPI Rate_logret,0.0
+lightgbm,base,1,f_Oil_diff,0.0
+lightgbm,base,1,f_Inflation Rate_diff,0.0
+lightgbm,base,1,f_Fedral Funds Rate_diff,0.0
+lightgbm,base,1,f_gold_lr_lag1,0.03789270700984443
+lightgbm,base,1,f_gold_lr_lag2,0.12685453960269344
+lightgbm,base,1,f_gold_lr_lag3,0.020541125222889985
+lightgbm,base,1,f_gold_lr_lag5,0.032847196503416276
+lightgbm,base,1,f_gold_lr_lag10,0.06569378620602864
+lightgbm,base,1,f_gold_lr_lag20,0.0
+lightgbm,base,1,f_gold_lr_mean5,0.0
+lightgbm,base,1,f_gold_lr_std5,0.0054701605839889
+lightgbm,base,1,f_gold_lr_mean10,0.015076514349971398
+lightgbm,base,1,f_gold_lr_std10,0.052579630948532
+lightgbm,base,1,f_gold_lr_mean20,0.016107142955619897
+lightgbm,base,1,f_gold_lr_std20,0.03438981892731832
+lightgbm,base,1,f_gold_lr_mean60,0.06620717526121168
+lightgbm,base,1,f_gold_lr_std60,0.034083917858177486
+lightgbm,base,1,f_gold_ma50_gap,0.07270500391079719
+lightgbm,base,1,f_gold_ma200_gap,0.001811162727053879
+lightgbm,base,1,f_Silver_logret_sum5,0.017692679327319886
+lightgbm,base,1,f_U.S dollar index_logret_sum5,0.012411612393087497
+lightgbm,base,1,f_S&P 500_logret_sum5,0.0200193051651168
+lightgbm,base,1,f_U.S Treasury_logret_sum5,0.10616869238806971
+lightgbm,base,1,f_evt_Economic Data,0.0
+lightgbm,base,1,f_evt_Economic Data_cnt5,0.0
+lightgbm,base,1,f_evt_logistic,0.0
+lightgbm,base,1,f_evt_logistic_cnt5,0.0
+lightgbm,base,1,f_evt_Politics,0.0
+lightgbm,base,1,f_evt_Politics_cnt5,0.0
+lightgbm,base,1,f_evt_oil,0.0
+lightgbm,base,1,f_evt_oil_cnt5,0.0
+lightgbm,base,1,f_evt_OPEC,0.0
+lightgbm,base,1,f_evt_OPEC_cnt5,0.0
+lightgbm,base,1,f_evt_Stock (US),0.0
+lightgbm,base,1,f_evt_Stock (US)_cnt5,0.0
+lightgbm,base,1,f_evt_Stock (Global),0.0
+lightgbm,base,1,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,base,1,f_evt_currency (Dollar),0.0
+lightgbm,base,1,f_evt_currency (Dollar)_cnt5,0.0
+lightgbm,base,1,f_evt_currency (Russian ruble),0.0
+lightgbm,base,1,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,base,1,f_evt_currency (Sterling pound),0.0
+lightgbm,base,1,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,base,1,f_evt_currency (Euro),0.0
+lightgbm,base,1,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,base,1,f_evt_currency (Yen),0.0
+lightgbm,base,1,f_evt_currency (Yen)_cnt5,0.11162508310576996
+lightgbm,base,1,f_evt_Inflation,0.0
+lightgbm,base,1,f_evt_Inflation_cnt5,0.0
+lightgbm,base,1,f_evt_Job report,0.0
+lightgbm,base,1,f_evt_Job report_cnt5,0.0
+lightgbm,base,1,f_evt_unemployment rate,0.0
+lightgbm,base,1,f_evt_unemployment rate_cnt5,0.0
+lightgbm,base,1,f_evt_CPI,0.0
+lightgbm,base,1,f_evt_CPI_cnt5,0.0
+lightgbm,base,1,f_evt_Interest Rate,0.0
+lightgbm,base,1,f_evt_Interest Rate_cnt5,0.0
+lightgbm,base,1,f_evt_Bonds,0.0
+lightgbm,base,1,f_evt_Bonds_cnt5,0.0
+lightgbm,base,1,f_cal_dayofweek,0.0
+lightgbm,base,1,f_cal_month,0.0
+lightgbm,kmeans,1,f_Gold Price_logret,0.0
+lightgbm,kmeans,1,f_Silver_logret,0.03858683755738322
+lightgbm,kmeans,1,f_Copper_logret,0.030214900493023868
+lightgbm,kmeans,1,f_Palladium_logret,0.0
+lightgbm,kmeans,1,f_Platinum_logret,0.0
+lightgbm,kmeans,1,f_Iron Price_logret,0.0
+lightgbm,kmeans,1,f_U.S dollar index_logret,0.007873557191422936
+lightgbm,kmeans,1,f_DJI_logret,0.0
+lightgbm,kmeans,1,f_S&P 500_logret,0.029786170857839824
+lightgbm,kmeans,1,f_U.S Treasury_logret,0.048090058995954706
+lightgbm,kmeans,1,f_CPI Rate_logret,0.0
+lightgbm,kmeans,1,f_Oil_diff,0.0
+lightgbm,kmeans,1,f_Inflation Rate_diff,0.0
+lightgbm,kmeans,1,f_Fedral Funds Rate_diff,0.0
+lightgbm,kmeans,1,f_gold_lr_lag1,0.052667136086754565
+lightgbm,kmeans,1,f_gold_lr_lag2,0.15907419258559644
+lightgbm,kmeans,1,f_gold_lr_lag3,0.0
+lightgbm,kmeans,1,f_gold_lr_lag5,0.01601191234575723
+lightgbm,kmeans,1,f_gold_lr_lag10,0.10760865485205919
+lightgbm,kmeans,1,f_gold_lr_lag20,0.0
+lightgbm,kmeans,1,f_gold_lr_mean5,0.015167496883259428
+lightgbm,kmeans,1,f_gold_lr_std5,0.006943601551569697
+lightgbm,kmeans,1,f_gold_lr_mean10,0.011589231837259429
+lightgbm,kmeans,1,f_gold_lr_std10,0.029914043201919573
+lightgbm,kmeans,1,f_gold_lr_mean20,0.019380125592836864
+lightgbm,kmeans,1,f_gold_lr_std20,0.0416559456343294
+lightgbm,kmeans,1,f_gold_lr_mean60,0.05723413043246701
+lightgbm,kmeans,1,f_gold_lr_std60,0.024129192379746395
+lightgbm,kmeans,1,f_gold_ma50_gap,0.05607746809843285
+lightgbm,kmeans,1,f_gold_ma200_gap,0.009882687958290929
+lightgbm,kmeans,1,f_Silver_logret_sum5,0.003634948866639424
+lightgbm,kmeans,1,f_U.S dollar index_logret_sum5,0.011525311114493873
+lightgbm,kmeans,1,f_S&P 500_logret_sum5,0.023590331798446534
+lightgbm,kmeans,1,f_U.S Treasury_logret_sum5,0.1214120720646001
+lightgbm,kmeans,1,f_evt_Economic Data,0.0
+lightgbm,kmeans,1,f_evt_Economic Data_cnt5,0.0
+lightgbm,kmeans,1,f_evt_logistic,0.0
+lightgbm,kmeans,1,f_evt_logistic_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Politics,0.0
+lightgbm,kmeans,1,f_evt_Politics_cnt5,0.0
+lightgbm,kmeans,1,f_evt_oil,0.0
+lightgbm,kmeans,1,f_evt_oil_cnt5,0.0
+lightgbm,kmeans,1,f_evt_OPEC,0.0
+lightgbm,kmeans,1,f_evt_OPEC_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Stock (US),0.0
+lightgbm,kmeans,1,f_evt_Stock (US)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Stock (Global),0.0
+lightgbm,kmeans,1,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_currency (Dollar),0.0
+lightgbm,kmeans,1,f_evt_currency (Dollar)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_currency (Russian ruble),0.0
+lightgbm,kmeans,1,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_currency (Sterling pound),0.0
+lightgbm,kmeans,1,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_currency (Euro),0.0
+lightgbm,kmeans,1,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,kmeans,1,f_evt_currency (Yen),0.0
+lightgbm,kmeans,1,f_evt_currency (Yen)_cnt5,0.07794999161991656
+lightgbm,kmeans,1,f_evt_Inflation,0.0
+lightgbm,kmeans,1,f_evt_Inflation_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Job report,0.0
+lightgbm,kmeans,1,f_evt_Job report_cnt5,0.0
+lightgbm,kmeans,1,f_evt_unemployment rate,0.0
+lightgbm,kmeans,1,f_evt_unemployment rate_cnt5,0.0
+lightgbm,kmeans,1,f_evt_CPI,0.0
+lightgbm,kmeans,1,f_evt_CPI_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Interest Rate,0.0
+lightgbm,kmeans,1,f_evt_Interest Rate_cnt5,0.0
+lightgbm,kmeans,1,f_evt_Bonds,0.0
+lightgbm,kmeans,1,f_evt_Bonds_cnt5,0.0
+lightgbm,kmeans,1,f_cal_dayofweek,0.0
+lightgbm,kmeans,1,f_cal_month,0.0
+lightgbm,kmeans,1,kmeans_Bear,0.0
+lightgbm,kmeans,1,kmeans_Bull,0.0
+lightgbm,kmeans,1,kmeans_StrongBull,0.0
+lightgbm,kmeans,1,kmeans_Volatile,0.0
+lightgbm,kmeans,1,regime_id,0.0
+lightgbm,base,7,f_Gold Price_logret,0.0008464892342242648
+lightgbm,base,7,f_Silver_logret,0.001805465177453853
+lightgbm,base,7,f_Copper_logret,0.0027280619632016044
+lightgbm,base,7,f_Palladium_logret,0.004775207119090725
+lightgbm,base,7,f_Platinum_logret,0.0007798833616828415
+lightgbm,base,7,f_Iron Price_logret,0.0
+lightgbm,base,7,f_U.S dollar index_logret,0.0018647310161486895
+lightgbm,base,7,f_DJI_logret,0.00046132846224535706
+lightgbm,base,7,f_S&P 500_logret,0.007094024694023827
+lightgbm,base,7,f_U.S Treasury_logret,0.0008463240455041294
+lightgbm,base,7,f_CPI Rate_logret,0.0
+lightgbm,base,7,f_Oil_diff,0.0
+lightgbm,base,7,f_Inflation Rate_diff,0.0
+lightgbm,base,7,f_Fedral Funds Rate_diff,0.0
+lightgbm,base,7,f_gold_lr_lag1,0.00551276259011827
+lightgbm,base,7,f_gold_lr_lag2,0.0036599179337109848
+lightgbm,base,7,f_gold_lr_lag3,0.0
+lightgbm,base,7,f_gold_lr_lag5,0.004389660701086955
+lightgbm,base,7,f_gold_lr_lag10,0.0007163900271896277
+lightgbm,base,7,f_gold_lr_lag20,0.011117365172362762
+lightgbm,base,7,f_gold_lr_mean5,0.013302443129934184
+lightgbm,base,7,f_gold_lr_std5,0.045573431406407135
+lightgbm,base,7,f_gold_lr_mean10,0.03364477555157989
+lightgbm,base,7,f_gold_lr_std10,0.04702420032729906
+lightgbm,base,7,f_gold_lr_mean20,0.03054010785559344
+lightgbm,base,7,f_gold_lr_std20,0.05793972317429627
+lightgbm,base,7,f_gold_lr_mean60,0.10558064355606524
+lightgbm,base,7,f_gold_lr_std60,0.22082675185612746
+lightgbm,base,7,f_gold_ma50_gap,0.142179097966796
+lightgbm,base,7,f_gold_ma200_gap,0.10727282384742688
+lightgbm,base,7,f_Silver_logret_sum5,0.01134825096263595
+lightgbm,base,7,f_U.S dollar index_logret_sum5,0.021237804386551793
+lightgbm,base,7,f_S&P 500_logret_sum5,0.008735734939188786
+lightgbm,base,7,f_U.S Treasury_logret_sum5,0.04390840231407525
+lightgbm,base,7,f_evt_Economic Data,0.0
+lightgbm,base,7,f_evt_Economic Data_cnt5,0.0
+lightgbm,base,7,f_evt_logistic,0.0
+lightgbm,base,7,f_evt_logistic_cnt5,0.0
+lightgbm,base,7,f_evt_Politics,0.0
+lightgbm,base,7,f_evt_Politics_cnt5,0.0
+lightgbm,base,7,f_evt_oil,0.0
+lightgbm,base,7,f_evt_oil_cnt5,0.026271667379686173
+lightgbm,base,7,f_evt_OPEC,0.0
+lightgbm,base,7,f_evt_OPEC_cnt5,0.0044693718392513375
+lightgbm,base,7,f_evt_Stock (US),0.0
+lightgbm,base,7,f_evt_Stock (US)_cnt5,0.0
+lightgbm,base,7,f_evt_Stock (Global),0.0
+lightgbm,base,7,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,base,7,f_evt_currency (Dollar),0.0
+lightgbm,base,7,f_evt_currency (Dollar)_cnt5,0.0013736413466511293
+lightgbm,base,7,f_evt_currency (Russian ruble),0.0
+lightgbm,base,7,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,base,7,f_evt_currency (Sterling pound),0.0
+lightgbm,base,7,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,base,7,f_evt_currency (Euro),0.0
+lightgbm,base,7,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,base,7,f_evt_currency (Yen),0.0
+lightgbm,base,7,f_evt_currency (Yen)_cnt5,0.0036173796345845225
+lightgbm,base,7,f_evt_Inflation,0.0
+lightgbm,base,7,f_evt_Inflation_cnt5,0.0
+lightgbm,base,7,f_evt_Job report,0.0
+lightgbm,base,7,f_evt_Job report_cnt5,0.0
+lightgbm,base,7,f_evt_unemployment rate,0.0
+lightgbm,base,7,f_evt_unemployment rate_cnt5,0.0
+lightgbm,base,7,f_evt_CPI,0.0
+lightgbm,base,7,f_evt_CPI_cnt5,0.0
+lightgbm,base,7,f_evt_Interest Rate,0.0
+lightgbm,base,7,f_evt_Interest Rate_cnt5,0.0
+lightgbm,base,7,f_evt_Bonds,0.0
+lightgbm,base,7,f_evt_Bonds_cnt5,0.0
+lightgbm,base,7,f_cal_dayofweek,0.0006170121317506925
+lightgbm,base,7,f_cal_month,0.02793912489605507
+lightgbm,kmeans,7,f_Gold Price_logret,0.0028396730828296104
+lightgbm,kmeans,7,f_Silver_logret,0.0
+lightgbm,kmeans,7,f_Copper_logret,0.0
+lightgbm,kmeans,7,f_Palladium_logret,0.003159834382038543
+lightgbm,kmeans,7,f_Platinum_logret,0.004003169045998252
+lightgbm,kmeans,7,f_Iron Price_logret,0.0
+lightgbm,kmeans,7,f_U.S dollar index_logret,0.0027604724241182387
+lightgbm,kmeans,7,f_DJI_logret,0.0012567258854333575
+lightgbm,kmeans,7,f_S&P 500_logret,0.00212627596141949
+lightgbm,kmeans,7,f_U.S Treasury_logret,0.0041859487584245065
+lightgbm,kmeans,7,f_CPI Rate_logret,0.0
+lightgbm,kmeans,7,f_Oil_diff,0.0006367423106268295
+lightgbm,kmeans,7,f_Inflation Rate_diff,0.0
+lightgbm,kmeans,7,f_Fedral Funds Rate_diff,0.0
+lightgbm,kmeans,7,f_gold_lr_lag1,0.0029915121396629474
+lightgbm,kmeans,7,f_gold_lr_lag2,0.0022173823489815966
+lightgbm,kmeans,7,f_gold_lr_lag3,0.001252550536463845
+lightgbm,kmeans,7,f_gold_lr_lag5,0.0
+lightgbm,kmeans,7,f_gold_lr_lag10,0.0011884741066633686
+lightgbm,kmeans,7,f_gold_lr_lag20,0.0038131063417640118
+lightgbm,kmeans,7,f_gold_lr_mean5,0.007021700562838248
+lightgbm,kmeans,7,f_gold_lr_std5,0.029039877646409317
+lightgbm,kmeans,7,f_gold_lr_mean10,0.024579151925528578
+lightgbm,kmeans,7,f_gold_lr_std10,0.07154297427241318
+lightgbm,kmeans,7,f_gold_lr_mean20,0.06180639737042472
+lightgbm,kmeans,7,f_gold_lr_std20,0.03176492035732075
+lightgbm,kmeans,7,f_gold_lr_mean60,0.11403774004191836
+lightgbm,kmeans,7,f_gold_lr_std60,0.1747051216908373
+lightgbm,kmeans,7,f_gold_ma50_gap,0.13067817832794745
+lightgbm,kmeans,7,f_gold_ma200_gap,0.14161683314688273
+lightgbm,kmeans,7,f_Silver_logret_sum5,0.00598429249322325
+lightgbm,kmeans,7,f_U.S dollar index_logret_sum5,0.044839354823532684
+lightgbm,kmeans,7,f_S&P 500_logret_sum5,0.014338163014846715
+lightgbm,kmeans,7,f_U.S Treasury_logret_sum5,0.0409856568540304
+lightgbm,kmeans,7,f_evt_Economic Data,0.0
+lightgbm,kmeans,7,f_evt_Economic Data_cnt5,0.002839679180886961
+lightgbm,kmeans,7,f_evt_logistic,0.0
+lightgbm,kmeans,7,f_evt_logistic_cnt5,0.0
+lightgbm,kmeans,7,f_evt_Politics,0.0
+lightgbm,kmeans,7,f_evt_Politics_cnt5,0.0
+lightgbm,kmeans,7,f_evt_oil,0.0
+lightgbm,kmeans,7,f_evt_oil_cnt5,0.009437116050058625
+lightgbm,kmeans,7,f_evt_OPEC,0.0
+lightgbm,kmeans,7,f_evt_OPEC_cnt5,0.004607243244256053
+lightgbm,kmeans,7,f_evt_Stock (US),0.0
+lightgbm,kmeans,7,f_evt_Stock (US)_cnt5,0.0
+lightgbm,kmeans,7,f_evt_Stock (Global),0.0
+lightgbm,kmeans,7,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,kmeans,7,f_evt_currency (Dollar),0.0
+lightgbm,kmeans,7,f_evt_currency (Dollar)_cnt5,0.00311300093752305
+lightgbm,kmeans,7,f_evt_currency (Russian ruble),0.0
+lightgbm,kmeans,7,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,kmeans,7,f_evt_currency (Sterling pound),0.0
+lightgbm,kmeans,7,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,kmeans,7,f_evt_currency (Euro),0.0
+lightgbm,kmeans,7,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,kmeans,7,f_evt_currency (Yen),0.0
+lightgbm,kmeans,7,f_evt_currency (Yen)_cnt5,0.014772651876469265
+lightgbm,kmeans,7,f_evt_Inflation,0.0
+lightgbm,kmeans,7,f_evt_Inflation_cnt5,0.0
+lightgbm,kmeans,7,f_evt_Job report,0.0
+lightgbm,kmeans,7,f_evt_Job report_cnt5,0.0
+lightgbm,kmeans,7,f_evt_unemployment rate,0.0
+lightgbm,kmeans,7,f_evt_unemployment rate_cnt5,0.0
+lightgbm,kmeans,7,f_evt_CPI,0.0
+lightgbm,kmeans,7,f_evt_CPI_cnt5,0.0
+lightgbm,kmeans,7,f_evt_Interest Rate,0.0
+lightgbm,kmeans,7,f_evt_Interest Rate_cnt5,0.0
+lightgbm,kmeans,7,f_evt_Bonds,0.0
+lightgbm,kmeans,7,f_evt_Bonds_cnt5,0.0
+lightgbm,kmeans,7,f_cal_dayofweek,0.0006246540041187034
+lightgbm,kmeans,7,f_cal_month,0.02964568305584421
+lightgbm,kmeans,7,kmeans_Bear,0.0005932242524707472
+lightgbm,kmeans,7,kmeans_Bull,0.0
+lightgbm,kmeans,7,kmeans_StrongBull,0.002191864982490252
+lightgbm,kmeans,7,kmeans_Volatile,0.005501596258357811
+lightgbm,kmeans,7,regime_id,0.0013010563049458952
+lightgbm,base,30,f_Gold Price_logret,0.0
+lightgbm,base,30,f_Silver_logret,0.0
+lightgbm,base,30,f_Copper_logret,0.0
+lightgbm,base,30,f_Palladium_logret,0.0
+lightgbm,base,30,f_Platinum_logret,0.0
+lightgbm,base,30,f_Iron Price_logret,0.0
+lightgbm,base,30,f_U.S dollar index_logret,0.0
+lightgbm,base,30,f_DJI_logret,0.0
+lightgbm,base,30,f_S&P 500_logret,0.0
+lightgbm,base,30,f_U.S Treasury_logret,0.0
+lightgbm,base,30,f_CPI Rate_logret,0.0
+lightgbm,base,30,f_Oil_diff,0.0
+lightgbm,base,30,f_Inflation Rate_diff,0.0
+lightgbm,base,30,f_Fedral Funds Rate_diff,0.0
+lightgbm,base,30,f_gold_lr_lag1,0.0
+lightgbm,base,30,f_gold_lr_lag2,0.0
+lightgbm,base,30,f_gold_lr_lag3,0.0
+lightgbm,base,30,f_gold_lr_lag5,0.0
+lightgbm,base,30,f_gold_lr_lag10,0.0
+lightgbm,base,30,f_gold_lr_lag20,0.0
+lightgbm,base,30,f_gold_lr_mean5,0.0
+lightgbm,base,30,f_gold_lr_std5,0.0
+lightgbm,base,30,f_gold_lr_mean10,0.0
+lightgbm,base,30,f_gold_lr_std10,0.0
+lightgbm,base,30,f_gold_lr_mean20,0.11740417401095965
+lightgbm,base,30,f_gold_lr_std20,0.257236142230732
+lightgbm,base,30,f_gold_lr_mean60,0.2679743284384506
+lightgbm,base,30,f_gold_lr_std60,0.08753727990566408
+lightgbm,base,30,f_gold_ma50_gap,0.06619980263699775
+lightgbm,base,30,f_gold_ma200_gap,0.15070631525606373
+lightgbm,base,30,f_Silver_logret_sum5,0.0
+lightgbm,base,30,f_U.S dollar index_logret_sum5,0.0
+lightgbm,base,30,f_S&P 500_logret_sum5,0.0
+lightgbm,base,30,f_U.S Treasury_logret_sum5,0.0
+lightgbm,base,30,f_evt_Economic Data,0.0
+lightgbm,base,30,f_evt_Economic Data_cnt5,0.0
+lightgbm,base,30,f_evt_logistic,0.0
+lightgbm,base,30,f_evt_logistic_cnt5,0.0
+lightgbm,base,30,f_evt_Politics,0.0
+lightgbm,base,30,f_evt_Politics_cnt5,0.0
+lightgbm,base,30,f_evt_oil,0.0
+lightgbm,base,30,f_evt_oil_cnt5,0.0
+lightgbm,base,30,f_evt_OPEC,0.0
+lightgbm,base,30,f_evt_OPEC_cnt5,0.0
+lightgbm,base,30,f_evt_Stock (US),0.0
+lightgbm,base,30,f_evt_Stock (US)_cnt5,0.0
+lightgbm,base,30,f_evt_Stock (Global),0.0
+lightgbm,base,30,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,base,30,f_evt_currency (Dollar),0.0
+lightgbm,base,30,f_evt_currency (Dollar)_cnt5,0.006567369679069335
+lightgbm,base,30,f_evt_currency (Russian ruble),0.0
+lightgbm,base,30,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,base,30,f_evt_currency (Sterling pound),0.0
+lightgbm,base,30,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,base,30,f_evt_currency (Euro),0.0
+lightgbm,base,30,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,base,30,f_evt_currency (Yen),0.0
+lightgbm,base,30,f_evt_currency (Yen)_cnt5,0.0
+lightgbm,base,30,f_evt_Inflation,0.0
+lightgbm,base,30,f_evt_Inflation_cnt5,0.0
+lightgbm,base,30,f_evt_Job report,0.0
+lightgbm,base,30,f_evt_Job report_cnt5,0.0
+lightgbm,base,30,f_evt_unemployment rate,0.0
+lightgbm,base,30,f_evt_unemployment rate_cnt5,0.0
+lightgbm,base,30,f_evt_CPI,0.0
+lightgbm,base,30,f_evt_CPI_cnt5,0.0
+lightgbm,base,30,f_evt_Interest Rate,0.0
+lightgbm,base,30,f_evt_Interest Rate_cnt5,0.0
+lightgbm,base,30,f_evt_Bonds,0.0
+lightgbm,base,30,f_evt_Bonds_cnt5,0.0
+lightgbm,base,30,f_cal_dayofweek,0.0
+lightgbm,base,30,f_cal_month,0.046374587842062866
+lightgbm,kmeans,30,f_Gold Price_logret,0.0
+lightgbm,kmeans,30,f_Silver_logret,0.0
+lightgbm,kmeans,30,f_Copper_logret,0.0
+lightgbm,kmeans,30,f_Palladium_logret,0.0
+lightgbm,kmeans,30,f_Platinum_logret,0.0
+lightgbm,kmeans,30,f_Iron Price_logret,0.0
+lightgbm,kmeans,30,f_U.S dollar index_logret,0.0
+lightgbm,kmeans,30,f_DJI_logret,0.0
+lightgbm,kmeans,30,f_S&P 500_logret,0.0
+lightgbm,kmeans,30,f_U.S Treasury_logret,0.0
+lightgbm,kmeans,30,f_CPI Rate_logret,0.0
+lightgbm,kmeans,30,f_Oil_diff,0.0
+lightgbm,kmeans,30,f_Inflation Rate_diff,0.0
+lightgbm,kmeans,30,f_Fedral Funds Rate_diff,0.0
+lightgbm,kmeans,30,f_gold_lr_lag1,0.0
+lightgbm,kmeans,30,f_gold_lr_lag2,0.0
+lightgbm,kmeans,30,f_gold_lr_lag3,0.0
+lightgbm,kmeans,30,f_gold_lr_lag5,0.0
+lightgbm,kmeans,30,f_gold_lr_lag10,0.0
+lightgbm,kmeans,30,f_gold_lr_lag20,0.0
+lightgbm,kmeans,30,f_gold_lr_mean5,0.0
+lightgbm,kmeans,30,f_gold_lr_std5,0.0
+lightgbm,kmeans,30,f_gold_lr_mean10,0.0
+lightgbm,kmeans,30,f_gold_lr_std10,0.012268361902990809
+lightgbm,kmeans,30,f_gold_lr_mean20,0.1265207648540469
+lightgbm,kmeans,30,f_gold_lr_std20,0.1975364576313221
+lightgbm,kmeans,30,f_gold_lr_mean60,0.21686950560280085
+lightgbm,kmeans,30,f_gold_lr_std60,0.035277859930349285
+lightgbm,kmeans,30,f_gold_ma50_gap,0.08930724520572848
+lightgbm,kmeans,30,f_gold_ma200_gap,0.30035257646482466
+lightgbm,kmeans,30,f_Silver_logret_sum5,0.0
+lightgbm,kmeans,30,f_U.S dollar index_logret_sum5,0.0
+lightgbm,kmeans,30,f_S&P 500_logret_sum5,0.0
+lightgbm,kmeans,30,f_U.S Treasury_logret_sum5,0.0
+lightgbm,kmeans,30,f_evt_Economic Data,0.0
+lightgbm,kmeans,30,f_evt_Economic Data_cnt5,0.0
+lightgbm,kmeans,30,f_evt_logistic,0.0
+lightgbm,kmeans,30,f_evt_logistic_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Politics,0.0
+lightgbm,kmeans,30,f_evt_Politics_cnt5,0.0
+lightgbm,kmeans,30,f_evt_oil,0.0
+lightgbm,kmeans,30,f_evt_oil_cnt5,0.0
+lightgbm,kmeans,30,f_evt_OPEC,0.0
+lightgbm,kmeans,30,f_evt_OPEC_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Stock (US),0.0
+lightgbm,kmeans,30,f_evt_Stock (US)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Stock (Global),0.0
+lightgbm,kmeans,30,f_evt_Stock (Global)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_currency (Dollar),0.0
+lightgbm,kmeans,30,f_evt_currency (Dollar)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_currency (Russian ruble),0.0
+lightgbm,kmeans,30,f_evt_currency (Russian ruble)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_currency (Sterling pound),0.0
+lightgbm,kmeans,30,f_evt_currency (Sterling pound)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_currency (Euro),0.0
+lightgbm,kmeans,30,f_evt_currency (Euro)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_currency (Yen),0.0
+lightgbm,kmeans,30,f_evt_currency (Yen)_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Inflation,0.0
+lightgbm,kmeans,30,f_evt_Inflation_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Job report,0.0
+lightgbm,kmeans,30,f_evt_Job report_cnt5,0.0
+lightgbm,kmeans,30,f_evt_unemployment rate,0.0
+lightgbm,kmeans,30,f_evt_unemployment rate_cnt5,0.0
+lightgbm,kmeans,30,f_evt_CPI,0.0
+lightgbm,kmeans,30,f_evt_CPI_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Interest Rate,0.0
+lightgbm,kmeans,30,f_evt_Interest Rate_cnt5,0.0
+lightgbm,kmeans,30,f_evt_Bonds,0.0
+lightgbm,kmeans,30,f_evt_Bonds_cnt5,0.0
+lightgbm,kmeans,30,f_cal_dayofweek,0.0
+lightgbm,kmeans,30,f_cal_month,0.021867228407937023
+lightgbm,kmeans,30,kmeans_Bear,0.0
+lightgbm,kmeans,30,kmeans_Bull,0.0
+lightgbm,kmeans,30,kmeans_StrongBull,0.0
+lightgbm,kmeans,30,kmeans_Volatile,0.0
+lightgbm,kmeans,30,regime_id,0.0

@@ -19,20 +19,20 @@ Sau khi chạy lại pipeline, bấm **↻ Nạp lại kết quả** ở sidebar
 
 | Nhóm | Trang | Nội dung |
 | --- | --- | --- |
-| Tổng quan | **Dashboard** | Giá gần nhất, giai đoạn hiện tại, giá theo giai đoạn, trả lời nhanh câu hỏi nghiên cứu (DM test, MAE, MASE) |
+| Tổng quan | **Dashboard** | Giá gần nhất, giai đoạn hiện tại, giá theo giai đoạn; trả lời câu hỏi nghiên cứu bằng 2 kết quả chính: dự đoán giá (DM test, MASE theo model) và độ tin cậy của khoảng dự đoán theo giai đoạn |
 | Dự đoán | **Dự đoán giá vàng** | Luồng dự đoán chính (xem bên dưới) |
 | Phân tích dữ liệu | Dữ liệu | Dữ liệu gốc / đã xử lý, nhóm biến, chia Train/Val/Test, bản ghi bị cách ly; tải CSV |
 | | Khám phá dữ liệu | Diễn biến các biến (chuẩn hoá), tương quan log-return, phân phối lợi suất, sự kiện theo năm |
 | | Tiền xử lý | Các bước step01–09, kiểm định ADF/KPSS, outlier, hình STL / ACF / PACF |
 | | Giai đoạn thị trường | Chất lượng cụm (Silhouette, DB, CH), timeline giai đoạn, thống kê từng giai đoạn, chọn k, chọn feature |
 | Kết quả | Kết quả dự đoán | Backtest thực tế vs dự đoán của 2 nhánh theo h và tập (walk-forward / Val / Test), lợi thế tích lũy, MAE theo giai đoạn |
-| | So sánh có / không phân lớp | ΔMAE, Diebold-Mariano, DA; coverage & Winkler của khoảng dự đoán; kết quả theo giai đoạn; feature importance |
+| | So sánh có / không phân lớp | ΔMAE, Diebold-Mariano, DA; **độ tin cậy theo giai đoạn** (coverage từng giai đoạn, lệch có ý nghĩa); coverage & Winkler; kết quả theo giai đoạn; feature importance |
 | | Báo cáo | Xem `result_forecast.md`, `result_k_mean.md` kèm hình; tải `.md` / `.zip` toàn bộ kết quả; tạo lại báo cáo |
 
 ## Luồng dự đoán (trang *Dự đoán giá vàng*)
 
 1. **Chọn có phân lớp trước khi dự đoán hay không** (base / kmeans).
-2. **Chọn mô hình** (các model có trong `MODEL_MODULES`).
+2. **Chọn mô hình**: XGBoost, LightGBM, SARIMAX, Prophet, LSTM (các model có trong `MODEL_MODULES`).
 3. **Chọn khoảng dự đoán** h = 1, 7, 30 phiên.
 4. **Chọn ngày dự đoán**: mặc định là phiên cuối của dữ liệu. Chọn ngày trong quá khứ để đối chiếu với giá thực tế.
 5. App gọi `predict_latest(history, branch, horizon)` với 260 phiên lịch sử tính đến ngày đã chọn:
@@ -48,7 +48,7 @@ Kết quả cập nhật ngay khi đổi lựa chọn, không cần bấm nút. 
 | Kỹ thuật | Ở đâu | Tác dụng |
 | --- | --- | --- |
 | `st.cache_data` | `components/loaders.py` | Mỗi CSV / JSON / MD chỉ đọc 1 lần cho mọi phiên; kết quả dự đoán cache theo (model, nhánh, h, ngày) |
-| `st.cache_resource` | `loaders._warm_model`, CSS | Import module model (xgboost, sklearn…) 1 lần cho cả server |
+| `st.cache_resource` | `loaders._warm_model` | Import module model (xgboost, lightgbm, torch, prophet…) 1 lần cho cả server |
 | `@st.fragment` | Trang Dự đoán, Kết quả dự đoán, EDA | Đổi tham số chỉ chạy lại khối đó, không chạy lại cả trang |
 | Plotly `Scattergl` (WebGL) | `components/charts.py` | Vẽ chuỗi ~6.000 điểm mượt, có zoom và range selector |
 | Tính trước | `results/` | So sánh, DM test, kết quả theo giai đoạn đã được pipeline tính sẵn; app chỉ đọc |
@@ -75,7 +75,7 @@ source/services/
   data_loader.py            # đọc dữ liệu
   result_loader.py          # đọc kết quả / báo cáo
   forecast_service.py       # dự đoán tại 1 ngày (không phụ thuộc Streamlit)
-assets/styles/custom.css    # giao diện tối + vàng
+assets/styles/custom.css    # giao diện sáng kiểu trang nghiên cứu (tiêu đề serif)
 .streamlit/config.toml      # theme, cổng
 ```
 

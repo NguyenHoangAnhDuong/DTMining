@@ -32,7 +32,7 @@ from source.preprocessing_v3.config import (
     BASE_DATASET, KMEANS_MODEL, KMEANS_RESULTS, KMEANS_SPLIT_SUFFIX, ROOT_DIR, SPLIT_DIR,
     TEST_START, TRAIN_END, VAL_END, VAL_START,
 )
-from source.preprocessing_v3.step09_clustering import REGIME_LABELS_VI, REGIMES
+from source.preprocessing_v3.step08_clustering import REGIME_LABELS_VI, REGIMES
 
 logger = logging.getLogger(__name__)
 

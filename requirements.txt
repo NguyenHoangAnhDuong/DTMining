@@ -8,4 +8,7 @@ joblib
 scipy
 statsmodels
 optuna
+lightgbm>=4.0
+prophet>=1.1
+torch>=2.2
 matplotlib

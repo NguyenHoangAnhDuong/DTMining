@@ -59,9 +59,6 @@ LOGRET_COLS = [
 # First-difference transform: P_t - P_{t-1}, dùng cho cột có thể âm hoặc bằng 0
 DIFF_COLS = ["Oil", "Inflation Rate", "Fedral Funds Rate"]
 
-# Giá gốc không dừng — giữ lại trong dataset (SARIMAX cần), nhưng không dùng làm feature ML
-RAW_PRICE_COLS = set(MARKET + MACRO)
-
 # ── Temporal split ─────────────────────────────────────────────────────────
 TRAIN_END  = "2017-12-31"
 VAL_START  = "2018-01-01"

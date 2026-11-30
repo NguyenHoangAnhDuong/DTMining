@@ -166,6 +166,14 @@ def grouped_bars(df: pd.DataFrame, x: str, cols: dict, height: int = 340, **layo
     return theme(fig, height, barmode="group", bargap=0.35, bargroupgap=0.05, **layout)
 
 
+def nominal_line(fig: go.Figure, y: float, label: str) -> go.Figure:
+    """Đường mức danh nghĩa (vd. coverage 95%) — ghi tên trong chú thích thay vì chữ đè lên cột."""
+    line = dict(color=COLORS["rule"], dash="dot", width=1.2)
+    fig.add_hline(y=y, line=line)
+    fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", line=line, name=label, hoverinfo="skip"))
+    return fig
+
+
 def delta_bars(df: pd.DataFrame, x: str, y: str, height: int = 300, **layout) -> go.Figure:
     """Cột Δ%: xanh = K-Means tốt hơn (âm), đỏ = kém hơn."""
     colors = [COLORS["good"] if v < 0 else COLORS["bad"] for v in df[y]]
@@ -180,13 +188,13 @@ def delta_bars(df: pd.DataFrame, x: str, y: str, height: int = 300, **layout) ->
 
 def feature_importance_chart(df: pd.DataFrame, top: int = 20) -> go.Figure:
     d = df.nlargest(top, "importance_gain").iloc[::-1]
-    regime = d["feature"].str.contains("kmeans_|regime_id")
+    regime = d["feature"].str.contains("kmeans_|regime_id|regime_days_")
     fig = go.Figure(go.Bar(
         x=d["importance_gain"], y=d["feature"].str.replace("f_", "", regex=False), orientation="h",
         marker_color=[COLORS["kmeans"] if r else COLORS["base"] for r in regime],
         hovertemplate="%{x:.4f}<extra></extra>",
     ))
-    return theme(fig, max(360, 22 * len(d)), hovermode=False, xaxis_title="Gain (chuẩn hoá)")
+    return theme(fig, max(360, 22 * len(d)), hovermode=False, xaxis_title="Độ quan trọng (chuẩn hoá)")
 
 
 # ── EDA / phân cụm ─────────────────────────────────────────────────────────

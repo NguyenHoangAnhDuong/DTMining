@@ -74,6 +74,8 @@ FORECAST_SUMMARIES = {
     "by_regime": "result_forecast_by_regime.csv",
     "intervals": "result_forecast_intervals.csv",
     "intervals_by_regime": "result_forecast_intervals_by_regime.csv",
+    "calibration": "result_forecast_calibration.csv",
+    "calibration_summary": "result_forecast_calibration_summary.csv",
 }
 
 KMEANS_SUMMARIES = {

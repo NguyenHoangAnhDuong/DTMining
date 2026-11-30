@@ -27,31 +27,30 @@ APP_NAME = "Gold Intelligence"
 # Model đã có kết quả nằm trong results/forecasting/<model>/
 MODELS = [
     "xgboost",
+    "lightgbm",
+    "sarimax",
+    "prophet",
+    "lstm",
 ]
 
 MODEL_NAMES = {
     "xgboost": "XGBoost",
+    "lightgbm": "LightGBM",
+    "sarimax": "SARIMAX",
+    "prophet": "Prophet",
+    "lstm": "LSTM",
 }
 
 # Hai nhánh thí nghiệm: có / không phân lớp K-Means
 TASKS = BRANCHES
 
-CLUSTERING_ALGORITHMS = [
-    "kmeans",
-]
-
-METRICS = [
-    "MAE",
-    "RMSE",
-    "MAPE",
-    "R2",
-    "MASE",
-    "DA",
-]
-
 # Module chứa `predict_latest(history, branch, horizon)` của từng model (dùng cho trang Dự đoán)
 MODEL_MODULES = {
     "xgboost": "source.model.xgboost_model.train",
+    "lightgbm": "source.model.lightgbm_model.train",
+    "sarimax": "source.model.sarimax_model.train",
+    "prophet": "source.model.prophet_model.train",
+    "lstm": "source.model.lstm_model.train",
 }
 
 BRANCH_LABELS = {
@@ -65,7 +64,7 @@ SPLIT_LABELS = {
     "test": "Test (2020–2022)",
 }
 
-# Giai đoạn thị trường (thứ tự theo REGIMES trong step09_clustering)
+# Giai đoạn thị trường (thứ tự theo REGIMES trong step08_clustering)
 REGIMES = ["Bear", "Bull", "StrongBull", "Volatile"]
 
 REGIME_LABELS = {

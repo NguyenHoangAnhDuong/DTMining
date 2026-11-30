@@ -15,7 +15,7 @@ STEPS = pd.DataFrame([
     ("05", "step05_stationarity.py", "Kiểm định ADF/KPSS, thêm cột _logret/_diff, ACF/PACF, STL"),
     ("06", "step06_targets.py", "Tạo target đa khung h = 1, 7, 30"),
     ("07", "step07_split.py", "Chia Train 2001–2017 / Val 2018–2019 / Test 2020–2022"),
-    ("09", "step09_clustering.py", "K-Means gán giai đoạn thị trường (fit trên Train)"),
+    ("08", "step08_clustering.py", "K-Means gán giai đoạn thị trường (fit trên Train)"),
 ], columns=["Bước", "File", "Nội dung"])
 
 st.dataframe(STEPS, hide_index=True)

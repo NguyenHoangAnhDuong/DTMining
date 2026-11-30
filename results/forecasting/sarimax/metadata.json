@@ -1,0 +1,194 @@
+{
+  "model": "sarimax",
+  "created": "2026-12-01 05:29",
+  "tasks": {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means"
+  },
+  "clustering_algorithm": "kmeans",
+  "horizons": [
+    1,
+    7,
+    30
+  ],
+  "dataset_version": "processed_v3",
+  "target": "target_logret_h{h} (quy đổi ra giá khi đánh giá)",
+  "statsmodels_version": "0.15.0",
+  "endog": "Gold Price_logret × 100 (d = 0)",
+  "shared_params": true,
+  "order_selection": "CHUNG cho 2 nhánh: tổng AIC trên Train của 2 nhánh, p∈[0, 1, 2], q∈[0, 1, 2], (P,Q)∈[(0, 0), (1, 0), (0, 1)], s=5",
+  "final_fit": "Val: tham số ước lượng trên Train; Test: ước lượng lại trên Train+Val; lọc Kalman tiến qua từng ngày với tham số cố định",
+  "importance": "|z| của hệ số exog (chuẩn hóa tổng = 1); có cột coef, p_value",
+  "runs": {
+    "base": {
+      "order": [
+        2,
+        0,
+        2
+      ],
+      "seasonal_order": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "aic_train": 13373.341505558921,
+      "exog": [
+        "const",
+        "Silver_logret",
+        "U.S dollar index_logret",
+        "S&P 500_logret",
+        "U.S Treasury_logret"
+      ],
+      "n_fold_fits": 14,
+      "order_grid_top5": [
+        {
+          "p": 2,
+          "q": 2,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13373.341505558921,
+          "aic_kmeans": 13379.866794974077,
+          "aic_sum": 26753.208300533
+        },
+        {
+          "p": 2,
+          "q": 2,
+          "P": 1,
+          "Q": 0,
+          "aic_base": 13375.322976201569,
+          "aic_kmeans": 13380.804169771116,
+          "aic_sum": 26756.127145972685
+        },
+        {
+          "p": 0,
+          "q": 0,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.154643578673,
+          "aic_kmeans": 13379.785067023233,
+          "aic_sum": 26758.939710601906
+        },
+        {
+          "p": 1,
+          "q": 0,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.856847663872,
+          "aic_kmeans": 13380.621839398118,
+          "aic_sum": 26760.47868706199
+        },
+        {
+          "p": 0,
+          "q": 1,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.865491724782,
+          "aic_kmeans": 13380.66643497772,
+          "aic_sum": 26760.531926702504
+        }
+      ],
+      "params_train_val": {
+        "const": 0.03483521695559573,
+        "x1": -0.9442067892862296,
+        "x2": -0.2380069233123321,
+        "x3": 3.7646806382184868,
+        "x4": 10.264008409659457,
+        "ar.L1": 0.5717737244158745,
+        "ar.L2": -0.9317087524998807,
+        "ma.L1": -0.588559819477789,
+        "ma.L2": 0.9263216941019828,
+        "sigma2": 1.160417102459461
+      },
+      "rows": 5667
+    },
+    "kmeans": {
+      "order": [
+        2,
+        0,
+        2
+      ],
+      "seasonal_order": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "aic_train": 13379.866794974077,
+      "exog": [
+        "const",
+        "Silver_logret",
+        "U.S dollar index_logret",
+        "S&P 500_logret",
+        "U.S Treasury_logret",
+        "kmeans_Bear",
+        "kmeans_StrongBull",
+        "kmeans_Volatile"
+      ],
+      "n_fold_fits": 14,
+      "order_grid_top5": [
+        {
+          "p": 2,
+          "q": 2,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13373.341505558921,
+          "aic_kmeans": 13379.866794974077,
+          "aic_sum": 26753.208300533
+        },
+        {
+          "p": 2,
+          "q": 2,
+          "P": 1,
+          "Q": 0,
+          "aic_base": 13375.322976201569,
+          "aic_kmeans": 13380.804169771116,
+          "aic_sum": 26756.127145972685
+        },
+        {
+          "p": 0,
+          "q": 0,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.154643578673,
+          "aic_kmeans": 13379.785067023233,
+          "aic_sum": 26758.939710601906
+        },
+        {
+          "p": 1,
+          "q": 0,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.856847663872,
+          "aic_kmeans": 13380.621839398118,
+          "aic_sum": 26760.47868706199
+        },
+        {
+          "p": 0,
+          "q": 1,
+          "P": 0,
+          "Q": 0,
+          "aic_base": 13379.865491724782,
+          "aic_kmeans": 13380.66643497772,
+          "aic_sum": 26760.531926702504
+        }
+      ],
+      "params_train_val": {
+        "const": 0.05816609385444372,
+        "x1": -1.6751385954773765,
+        "x2": -0.4403479933312094,
+        "x3": 3.7155080891715273,
+        "x4": 10.08029819612191,
+        "x5": -0.023770866335868137,
+        "x6": -0.11004667103814621,
+        "x7": 0.022918215515113926,
+        "ar.L1": 0.7825725528451628,
+        "ar.L2": -0.8980826852787868,
+        "ma.L1": -0.8002139588811477,
+        "ma.L2": 0.9117557254748456,
+        "sigma2": 1.1599099588333621
+      },
+      "rows": 5667
+    }
+  }
+}

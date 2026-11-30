@@ -1,9 +1,10 @@
+import numpy as np
 import streamlit as st
 
 from components import charts, loaders
 from components.filters import horizon_select, model_select
 from components.metric_cards import callout, page_header
-from source.services.constants import COLORS, REGIME_LABELS
+from source.services.constants import COLORS, REGIME_LABELS, REGIMES
 
 page_header("So sánh có / không phân lớp",
             "Cùng model, cùng feature gốc, cùng target. Khác biệt duy nhất là thông tin giai đoạn K-Means.", "Kết quả")
@@ -12,6 +13,7 @@ cmp = loaders.forecast_summary("comparison")
 ints = loaders.forecast_summary("intervals")
 by_reg = loaders.forecast_summary("by_regime")
 int_reg = loaders.forecast_summary("intervals_by_regime")
+cal = loaders.forecast_summary("calibration")
 models = loaders.available_models()
 
 if cmp.empty or not models:
@@ -36,8 +38,8 @@ def _p_style(v):
 model = model_select(models, key="cmp_model")
 c = cmp[cmp["model"] == model]
 
-tab_point, tab_int, tab_reg, tab_fi = st.tabs(
-    ["Dự đoán điểm", "Khoảng dự đoán", "Theo giai đoạn", "Feature importance"])
+tab_point, tab_cal, tab_int, tab_reg, tab_fi = st.tabs(
+    ["Dự đoán điểm", "Độ tin cậy theo giai đoạn", "Khoảng dự đoán", "Sai số theo giai đoạn", "Feature importance"])
 
 with tab_point:
     callout("Kiểm định <b>Diebold-Mariano</b> trên sai số tuyệt đối (Test 2020–2022): DM &lt; 0 nghĩa là nhánh "
@@ -54,6 +56,43 @@ with tab_point:
                     key="cmp_da")
     st.dataframe(c.style.map(_sig_style, subset=["kết_luận"]).map(_p_style, subset=["p_value"])
                  .format(precision=4), hide_index=True)
+
+with tab_cal:
+    callout("Một khoảng 80% đáng tin phải chứa giá thật khoảng 80% số lần <b>trong mọi giai đoạn</b>, không chỉ "
+            "trung bình. Không phân lớp: một độ rộng chung → quá hẹp khi biến động mạnh, quá rộng khi êm. "
+            "Có phân lớp: K-Means gán giai đoạn trước, độ rộng hiệu chỉnh riêng từng giai đoạn. "
+            "<b>×</b> = lệch có ý nghĩa thống kê (kiểm định nhị thức, cỡ mẫu hiệu dụng n/h).")
+    if cal.empty:
+        st.info("Chưa có phân tích hiệu chỉnh theo giai đoạn. Chạy `python -m source.model.report_forecast`.")
+    else:
+        lvl_c = st.segmented_control("Mức tin cậy", [95, 80], default=95, key="cal_lvl", required=True,
+                                     format_func=lambda x: f"Khoảng {x}%")
+        g = cal[(cal["model"] == model) & (cal["level_%"] == lvl_c)].copy()
+        k1, k2, k3 = st.columns(3)
+        for col, b, label in ((k1, "base", "Không phân lớp"), (k2, "kmeans", "Có phân lớp")):
+            gb = g[g["branch"] == b]
+            col.metric(f"Lệch coverage TB · {label}", f"{gb['lệch_%'].abs().mean():.1f} điểm %",
+                       f"{int(gb['lệch_có_ý_nghĩa'].sum())} / {len(gb)} lệch có ý nghĩa", delta_color="off",
+                       delta_arrow="off")
+        vol = g[g["regime"] == "Volatile"].groupby("branch")["coverage_%"].mean()
+        if {"base", "kmeans"} <= set(vol.index):
+            k3.metric("Coverage ở Biến động mạnh", f"{vol['kmeans']:.1f}%", f"{vol['kmeans'] - vol['base']:+.1f} so với "
+                      "không phân lớp", delta_arrow="off")
+        cov = (g.pivot_table(index="regime", columns="branch", values="coverage_%", observed=True)
+               .reindex(REGIMES).reset_index())
+        cov["nhãn"] = cov["regime"].map(REGIME_LABELS)
+        fig = charts.grouped_bars(cov, "nhãn", {"base": ("Không phân lớp", COLORS["base"]),
+                                                "kmeans": ("Có phân lớp", COLORS["kmeans"])},
+                                  height=300, yaxis_title="Coverage TB 3 khoảng h (%)")
+        charts.nominal_line(fig, lvl_c, f"Mức danh nghĩa {lvl_c}%")
+        fig.update_yaxes(range=[45, 102])
+        charts.show(fig, key="cmp_cal")
+        view = g.assign(nhãn=g["regime"].map(REGIME_LABELS),
+                        cov=lambda d: d["coverage_%"].map("{:.1f}".format) + np.where(d["lệch_có_ý_nghĩa"], " ×", ""))
+        table = view.pivot_table(index=["regime", "nhãn"], columns=["horizon", "branch"], values="cov",
+                                 aggfunc="first", observed=True)
+        table.columns = [f"h={h} · {'có' if b == 'kmeans' else 'không'} phân lớp" for h, b in table.columns]
+        st.dataframe(table.reset_index(), hide_index=True)
 
 with tab_int:
     callout("<b>Coverage</b> càng sát mức danh nghĩa (80% / 95%) càng tốt; <b>Winkler</b> = độ rộng + phạt "
@@ -111,11 +150,15 @@ with tab_fi:
             h = horizon_select(key="fi_h")
         top = c3.slider("Top", 10, 40, 20, key="fi_top")
         d = fi[(fi["branch"] == branch) & (fi["horizon"] == h)]
-        st.caption("Cột màu cam là feature giai đoạn K-Means, cột xanh là feature gốc.")
+        if d.empty:
+            st.info("Model này không có feature importance cho nhánh / khoảng dự đoán đã chọn.")
+            st.stop()
+        meaning = loaders.metadata(model).get("importance", "gain")
+        st.caption(f"Độ quan trọng: {meaning}. Cột màu cam là feature giai đoạn K-Means, cột xanh là feature gốc.")
         charts.show(charts.feature_importance_chart(d, top), key="cmp_fi")
-        reg = d[d["feature"].str.contains("kmeans_|regime_id")]
-        if not reg.empty:
+        reg = d[d["feature"].str.contains("kmeans_|regime_id|regime_days_")]
+        if not reg.empty and len(reg) < len(d):
             share = reg["importance_gain"].sum() / d["importance_gain"].sum() * 100
             rank = d["importance_gain"].rank(ascending=False)[reg.index].min()
-            st.markdown(f"Feature giai đoạn chiếm **{share:.1f}%** tổng gain; cao nhất xếp hạng **#{int(rank)}** "
+            st.markdown(f"Feature giai đoạn chiếm **{share:.1f}%** tổng độ quan trọng; cao nhất xếp hạng **#{int(rank)}** "
                         f"/ {len(d)} feature.")
