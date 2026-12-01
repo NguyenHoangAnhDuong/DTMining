@@ -1,0 +1,131 @@
+{
+  "model": "prophet",
+  "created": "2026-12-01 05:50",
+  "tasks": {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means"
+  },
+  "clustering_algorithm": "kmeans",
+  "horizons": [
+    1,
+    7,
+    30
+  ],
+  "dataset_version": "processed_v3",
+  "target": "target_logret_h{h} (quy đổi ra giá khi đánh giá)",
+  "prophet_version": "1.5.0",
+  "y": "log(Gold Price); dự đoán log-return h = ŷ(t+h) − ŷ(t), neo vào giá thực tế ngày t",
+  "evaluation": "rolling-origin: refit mỗi 21 phiên (Val/Test), 63 phiên (fold walk-forward)",
+  "shared_params": true,
+  "tuning": "CHUNG cho 2 nhánh: changepoint_prior_scale∈[0.01, 0.05, 0.3] × cửa sổ fit∈[None, 5] năm, 3 fold walk-forward cuối, điểm = MAE/MAE_naive trung bình theo h",
+  "kmeans_branch": "regressor số phiên tích lũy ở mỗi giai đoạn (Bull = gốc) → drift theo giai đoạn",
+  "importance": "nhánh kmeans: |drift/ngày| của từng giai đoạn (chuẩn hóa tổng = 1)",
+  "runs": {
+    "base": {
+      "config": {
+        "cps": 0.3,
+        "window_years": null
+      },
+      "tuning_grid": [
+        {
+          "cps": 0.3,
+          "window_years": NaN,
+          "score_base": 1.0263572898120863,
+          "score_kmeans": 1.110148123919004,
+          "score": 1.0682527068655452
+        },
+        {
+          "cps": 0.05,
+          "window_years": NaN,
+          "score_base": 1.0283115184006506,
+          "score_kmeans": 1.1208397070857632,
+          "score": 1.074575612743207
+        },
+        {
+          "cps": 0.01,
+          "window_years": NaN,
+          "score_base": 1.0314123390613943,
+          "score_kmeans": 1.1506171458632544,
+          "score": 1.0910147424623244
+        },
+        {
+          "cps": 0.01,
+          "window_years": 5.0,
+          "score_base": 1.1061719121702567,
+          "score_kmeans": 1.1419529729952294,
+          "score": 1.124062442582743
+        },
+        {
+          "cps": 0.05,
+          "window_years": 5.0,
+          "score_base": 1.138624836362689,
+          "score_kmeans": 1.1824429220900132,
+          "score": 1.160533879226351
+        },
+        {
+          "cps": 0.3,
+          "window_years": 5.0,
+          "score_base": 1.1605264026561917,
+          "score_kmeans": 1.1949777678821976,
+          "score": 1.1777520852691947
+        }
+      ],
+      "regressors": []
+    },
+    "kmeans": {
+      "config": {
+        "cps": 0.3,
+        "window_years": null
+      },
+      "tuning_grid": [
+        {
+          "cps": 0.3,
+          "window_years": NaN,
+          "score_base": 1.0263572898120863,
+          "score_kmeans": 1.110148123919004,
+          "score": 1.0682527068655452
+        },
+        {
+          "cps": 0.05,
+          "window_years": NaN,
+          "score_base": 1.0283115184006506,
+          "score_kmeans": 1.1208397070857632,
+          "score": 1.074575612743207
+        },
+        {
+          "cps": 0.01,
+          "window_years": NaN,
+          "score_base": 1.0314123390613943,
+          "score_kmeans": 1.1506171458632544,
+          "score": 1.0910147424623244
+        },
+        {
+          "cps": 0.01,
+          "window_years": 5.0,
+          "score_base": 1.1061719121702567,
+          "score_kmeans": 1.1419529729952294,
+          "score": 1.124062442582743
+        },
+        {
+          "cps": 0.05,
+          "window_years": 5.0,
+          "score_base": 1.138624836362689,
+          "score_kmeans": 1.1824429220900132,
+          "score": 1.160533879226351
+        },
+        {
+          "cps": 0.3,
+          "window_years": 5.0,
+          "score_base": 1.1605264026561917,
+          "score_kmeans": 1.1949777678821976,
+          "score": 1.1777520852691947
+        }
+      ],
+      "regressors": [
+        "regime_days_Bear",
+        "regime_days_StrongBull",
+        "regime_days_Volatile"
+      ]
+    }
+  }
+}

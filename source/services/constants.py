@@ -1,62 +1,99 @@
 
-from pathlib import Path
+from source.preprocessing_v3.config import (
+    BASE_DATASET,
+    BRANCHES,
+    FIGURES_DIR,
+    FORECAST_RESULTS,
+    HORIZONS,
+    KMEANS_RESULTS,
+    OUT_DIR as PROCESSED_DATA_DIR,
+    RAW_DATA,
+    REPORTS_DIR as DATA_REPORTS_DIR,
+    RESULTS_DIR,
+    ROOT_DIR,
+    SPLIT_DIR as SPLIT_DATA_DIR,
+)
 
-# Thư mục gốc của dự án
-ROOT_DIR = Path(__file__).resolve().parents[2]
-
-# Các thư mục chính
+# Mọi đường dẫn lấy từ source/preprocessing_v3/config.py (một nguồn duy nhất)
 DATA_DIR = ROOT_DIR / "dataset"
-RESULTS_DIR = ROOT_DIR / "result"
 ASSETS_DIR = ROOT_DIR / "assets"
-FIGURES_DIR = ROOT_DIR / "figures"
+RAW_DATA_DIR = RAW_DATA.parent
 
-# Các thư mục dữ liệu
-RAW_DATA_DIR = DATA_DIR / "data_root"
-PROCESSED_DATA_DIR = DATA_DIR / "processed"
-DATA_REPORTS_DIR = DATA_DIR / "reports"
-SPLIT_DATA_DIR = PROCESSED_DATA_DIR / "split"
-
-# Các thư mục kết quả
-FORECAST_RESULTS_DIR = RESULTS_DIR / "forecasting"
-CLUSTERING_RESULTS_DIR = RESULTS_DIR / "clustering"
-EDA_RESULTS_DIR = RESULTS_DIR / "eda"
-PREPROCESSING_RESULTS_DIR = RESULTS_DIR / "preprocessing"
+FORECAST_RESULTS_DIR = FORECAST_RESULTS
+CLUSTERING_RESULTS_DIR = KMEANS_RESULTS
 
 APP_NAME = "Gold Intelligence"
 
+# Model đã có kết quả nằm trong results/forecasting/<model>/
 MODELS = [
-    "sarimax",
     "xgboost",
     "lightgbm",
+    "sarimax",
     "prophet",
     "lstm",
 ]
 
 MODEL_NAMES = {
-    "sarimax": "SARIMAX",
     "xgboost": "XGBoost",
     "lightgbm": "LightGBM",
+    "sarimax": "SARIMAX",
     "prophet": "Prophet",
     "lstm": "LSTM",
 }
 
-TASKS = {
-    "task1": "Có sử dụng kết quả phân cụm",
-    "task2": "Không sử dụng kết quả phân cụm",
+# Hai nhánh thí nghiệm: có / không phân lớp K-Means
+TASKS = BRANCHES
+
+# Module chứa `predict_latest(history, branch, horizon)` của từng model (dùng cho trang Dự đoán)
+MODEL_MODULES = {
+    "xgboost": "source.model.xgboost_model.train",
+    "lightgbm": "source.model.lightgbm_model.train",
+    "sarimax": "source.model.sarimax_model.train",
+    "prophet": "source.model.prophet_model.train",
+    "lstm": "source.model.lstm_model.train",
 }
 
-HORIZONS = [1, 7, 30]
+BRANCH_LABELS = {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means",
+}
 
-CLUSTERING_ALGORITHMS = [
-    "kmeans",
-    "gmm",
-]
+SPLIT_LABELS = {
+    "cv": "Walk-forward (2004–2017)",
+    "val": "Validation (2018–2019)",
+    "test": "Test (2020–2022)",
+}
 
-METRICS = [
-    "MAE",
-    "RMSE",
-    "MAPE",
-    "R2",
-    "MASE",
-    "Directional_Accuracy",
-]
+# Giai đoạn thị trường (thứ tự theo REGIMES trong step08_clustering)
+REGIMES = ["Bear", "Bull", "StrongBull", "Volatile"]
+
+REGIME_LABELS = {
+    "Bear": "Giảm",
+    "Bull": "Tăng",
+    "StrongBull": "Tăng mạnh",
+    "Volatile": "Biến động mạnh",
+}
+
+REGIME_COLORS = {
+    "Bear": "#B23A3A",
+    "Bull": "#4A7C3A",
+    "StrongBull": "#1F6F78",
+    "Volatile": "#7A4E9A",
+}
+
+# Màu dùng chung cho biểu đồ (nền sáng, màu trầm)
+COLORS = {
+    "gold": "#9A6B12",
+    "actual": "#1C1B19",
+    "base": "#2F5D8C",
+    "kmeans": "#C0562B",
+    "naive": "#8A8680",
+    "good": "#3E7B4F",
+    "bad": "#B23A3A",
+    "rule": "#8A8680",
+    "grid": "#E9E6DE",
+    "axis": "#B9B4A8",
+    "text": "#3A3833",
+    "muted": "#6B675F",
+    "bg": "#FFFFFF",
+}

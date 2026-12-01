@@ -1,0 +1,503 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ---------- Tiếng Việt (biên dịch bằng pdfLaTeX) ----------
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{cite}
+
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Phân lớp giai đoạn thị trường bằng K-Means trước khi dự báo giá vàng: có giúp ích không?}
+
+% Thay bằng thông tin nhóm
+\author{
+\IEEEauthorblockN{Thành viên 1, Thành viên 2, Thành viên 3}
+\IEEEauthorblockA{Khoa Công nghệ Thông tin, Trường Đại học Nông Lâm TP.HCM\\
+Môn Khai phá dữ liệu, Học kỳ 1, 2026--2027}
+}
+
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Bài báo kiểm tra một câu hỏi thực tế: nếu trước khi dự báo, ta dùng K-Means chia thị trường vàng thành các giai đoạn
+(giảm, tăng, tăng mạnh, biến động mạnh) thì dự báo có tốt hơn không? Trên bộ dữ liệu EGPBD (2001--2022), chúng tôi
+so sánh hai nhánh của cùng năm mô hình (XGBoost, LightGBM, SARIMAX, Prophet, LSTM): một nhánh không phân lớp và
+một nhánh có thêm thông tin giai đoạn. Hai nhánh dùng chung dữ liệu, target và bộ tham số, nên khác biệt chỉ đến từ
+K-Means. Kết quả trên tập Test (2020--2022) cho thấy hai điều. (1) K-Means \emph{không} giúp dự báo giá: kiểm định
+Diebold--Mariano không tìm thấy cải thiện có ý nghĩa ở 15/15 cấu hình, và mọi mô hình chỉ ngang dự báo ngây thơ
+(MASE $\approx 1$). (2) K-Means \emph{có} giúp khoảng dự báo đáng tin hơn: số cấu hình có khoảng dự báo bị lệch có ý
+nghĩa thống kê giảm từ 17 xuống 0, và ở giai đoạn biến động mạnh, khoảng 95\% chứa giá thật 98\% số lần thay vì 81\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+dự báo giá vàng, K-Means, giai đoạn thị trường, khoảng dự báo conformal, XGBoost, LSTM, SARIMAX.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Giới thiệu}
+
+Vàng là tài sản trú ẩn quan trọng: nhà đầu tư, ngân hàng trung ương và doanh nghiệp đều cần ước lượng giá vàng
+trong vài ngày đến vài tuần tới để ra quyết định mua bán và quản lý rủi ro. Tuy nhiên, giá vàng chịu ảnh hưởng
+của nhiều yếu tố (đồng USD, lãi suất, lạm phát, sự kiện chính trị) và thay đổi tính chất theo thời gian: có lúc tăng
+đều, có lúc giảm kéo dài, có lúc dao động rất mạnh như khủng hoảng 2008 hay đại dịch 2020.
+
+Từ đó nảy sinh một ý tưởng phổ biến: \emph{trước khi dự báo, hãy nhận diện thị trường đang ở giai đoạn nào}, rồi
+cho mô hình biết thông tin đó. Nếu mỗi giai đoạn có quy luật riêng, mô hình sẽ dự báo tốt hơn. Câu hỏi nghiên cứu
+của chúng tôi là: \textbf{phân lớp giai đoạn thị trường bằng K-Means trước khi dự báo có giúp dự báo giá vàng tốt
+hơn không?}
+
+Để trả lời công bằng, chúng tôi xây dựng một quy trình thí nghiệm có kiểm soát:
+\begin{itemize}
+\item K-Means (học không giám sát) chia dữ liệu thành 4 giai đoạn dựa trên xu hướng 60 phiên và độ biến động 20 phiên.
+\item Năm mô hình dự báo (học có giám sát và thống kê) được chạy ở hai nhánh: có và không có thông tin giai đoạn.
+\item Đánh giá cả dự báo điểm (giá) lẫn khoảng dự báo (độ tin cậy), kèm kiểm định thống kê.
+\end{itemize}
+Ngoài báo cáo, chúng tôi xây dựng một ứng dụng web cho phép chọn có/không phân lớp, chọn mô hình và xem dự báo.
+
+% =====================================================================
+\section{Các công trình liên quan}
+
+\textbf{Dữ liệu.} Mansour và Etaiwi~\cite{egpbd} công bố bộ EGPBD gồm giá vàng hằng ngày 2001--2022 cùng chỉ số kinh
+tế, giá hàng hóa và các biến sự kiện toàn cầu. Điểm mạnh là kết hợp sự kiện với dữ liệu thị trường; hạn chế là dữ
+liệu có lỗi ngày, bản ghi trùng và ngày cuối tuần cần làm sạch (xem Mục~\ref{sec:data}). Chúng tôi dùng bộ dữ liệu này.
+
+\textbf{Mô hình thống kê.} Tripathy~\cite{tripathy} dự báo giá vàng Ấn Độ bằng ARIMA và chọn ARIMA(0,1,1) theo MAPE,
+MAE. ARIMA dễ giải thích và nhẹ, nhưng là mô hình tuyến tính cho một chuỗi, khó tận dụng biến ngoại sinh và không
+thích nghi khi thị trường đổi trạng thái. Chúng tôi dùng SARIMAX (mở rộng ARIMA có biến ngoại sinh) và Prophet~\cite{prophet}
+làm đại diện nhóm này.
+
+\textbf{Học sâu và học máy.} Livieris và cộng sự~\cite{livieris} kết hợp CNN và LSTM để dự báo giá vàng, cho thấy
+lớp tích chập giúp LSTM trích đặc trưng tốt hơn. Ưu điểm là học được quan hệ phi tuyến; nhược điểm là cần nhiều dữ
+liệu, dễ quá khớp và khó giải thích. Các mô hình cây tăng cường như XGBoost~\cite{xgboost}, LightGBM~\cite{lightgbm}
+thường mạnh trên dữ liệu dạng bảng. Các công trình này đều dự báo trên toàn bộ chuỗi, không xét giai đoạn thị trường.
+
+\textbf{Giai đoạn thị trường.} Hamilton~\cite{hamilton} đề xuất mô hình chuyển trạng thái Markov: chuỗi kinh tế đổi
+qua lại giữa các trạng thái có tham số riêng. Mô hình có nền tảng lý thuyết tốt nhưng cần giả định phân phối và
+khó mở rộng nhiều biến. Horvath và cộng sự~\cite{horvath} dùng biến thể K-Means với khoảng cách Wasserstein để chia
+chuỗi tài chính thành các giai đoạn mà không cần giả định mô hình. Tuy nhiên, các công trình này chủ yếu dừng ở việc
+\emph{nhận diện} giai đoạn, ít kiểm tra giai đoạn có thực sự giúp \emph{dự báo} hay không.
+
+\textbf{Điểm mới của bài.} Chúng tôi nối hai hướng trên: dùng K-Means (đơn giản, dễ giải thích) để gán giai đoạn,
+rồi đo tác động của nó lên năm mô hình dự báo trong điều kiện kiểm soát chặt (chung tham số, kiểm định
+Diebold--Mariano~\cite{dm,hln}). Ngoài dự báo điểm, chúng tôi đánh giá khoảng dự báo conformal~\cite{lei} theo từng
+giai đoạn, một khía cạnh ít được các nghiên cứu trước xem xét.
+
+% =====================================================================
+\section{Phát biểu bài toán}
+
+\subsection{Bài toán}
+
+\textbf{Đầu vào:} lịch sử đến ngày $t$ gồm giá vàng $P_t$, giá bạc, đồng, dầu, bạch kim, palladium, quặng sắt, chỉ
+số USD, S\&P~500, DJI, lợi suất trái phiếu Mỹ, lạm phát, CPI, lãi suất Fed và 18 biến sự kiện (0/1).
+Khoảng dự báo $h \in \{1, 7, 30\}$ phiên giao dịch.
+
+\textbf{Đầu ra:} giá dự báo $\hat P_{t+h}$ và khoảng dự báo 80\%, 95\%. Ở nhánh có phân lớp, đầu ra kèm giai đoạn hiện tại.
+
+Mọi mô hình dự báo cùng một đại lượng là log-return $h$ phiên, sau đó quy ra giá:
+\begin{equation}
+y_t^{(h)} = \ln\frac{P_{t+h}}{P_t}, \qquad \hat P_{t+h} = P_t \, e^{\hat y_t^{(h)}}.
+\end{equation}
+Dự báo log-return thay vì giá giúp chuỗi dừng và tránh việc mô hình cây không ngoại suy được khi giá Test vượt đỉnh Train.
+
+\subsection{Quy trình tổng thể}
+
+Hình~\ref{fig:flow} tóm tắt quy trình. Hai nhánh dùng cùng dữ liệu, cùng target và \emph{cùng một bộ tham số}; nhánh
+có phân lớp chỉ thêm thông tin giai đoạn do K-Means gán.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum width=2.6cm, minimum height=0.6cm},
+  arr/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[box] (raw) {Dữ liệu EGPBD 2001--2022};
+\node[box, below=0.35cm of raw] (pre) {Tiền xử lý (làm sạch, log-return)};
+\node[box, below=0.35cm of pre] (split) {Chia Train / Val / Test theo thời gian};
+\node[box, below left=0.45cm and -1.1cm of split] (base) {Nhánh\\không phân lớp};
+\node[box, below right=0.45cm and -1.1cm of split, fill=orange!12] (km) {K-Means gán\\giai đoạn};
+\node[box, below=0.4cm of km, fill=orange!12] (kmb) {Nhánh có phân lớp};
+\node[box, below=1.55cm of split, minimum width=6.2cm] (mod) {5 mô hình, CHUNG tham số: XGBoost, LightGBM, SARIMAX, Prophet, LSTM};
+\node[box, below=0.35cm of mod, minimum width=6.2cm] (eva) {Đánh giá: MASE, DM test, coverage theo giai đoạn};
+\draw[arr] (raw) -- (pre); \draw[arr] (pre) -- (split);
+\draw[arr] (split) -- (base); \draw[arr] (split) -- (km); \draw[arr] (km) -- (kmb);
+\draw[arr] (base) -- (base |- mod.north); \draw[arr] (kmb) -- (kmb |- mod.north);
+\draw[arr] (mod) -- (eva);
+\end{tikzpicture}
+\caption{Quy trình thí nghiệm. Khác biệt duy nhất giữa hai nhánh là thông tin giai đoạn K-Means.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Thuật toán phân cụm: K-Means}
+
+\textbf{Đặc trưng.} Với $r_t$ là log-return ngày của vàng, mỗi ngày được mô tả bằng hai đại lượng chỉ dùng quá khứ:
+\begin{equation}
+m_t = \frac{1}{60}\sum_{i=1}^{60} r_{t-i}, \qquad s_t = \operatorname{std}(r_{t-20},\dots,r_{t-1}),
+\end{equation}
+tức xu hướng 60 phiên và độ biến động 20 phiên. Hai đặc trưng được chuẩn hóa z-score theo Train.
+
+\textbf{Thuật toán.} K-Means~\cite{kmeans} tìm $k$ tâm cụm $\mu_j$ để tổng bình phương khoảng cách nhỏ nhất:
+\begin{equation}
+J = \sum_{j=1}^{k} \sum_{x_t \in C_j} \lVert x_t - \mu_j \rVert^2 .
+\end{equation}
+Các bước: (1) khởi tạo $k$ tâm (k-means++); (2) gán mỗi điểm vào tâm gần nhất; (3) cập nhật tâm bằng trung bình
+các điểm trong cụm; (4) lặp (2)--(3) đến khi tâm không đổi. Mô hình chỉ được \emph{fit trên Train}, sau đó dùng để
+gán nhãn cho Val, Test và dữ liệu mới.
+
+\textbf{Đặt tên cụm.} Cụm có độ biến động cao nhất là \emph{Biến động mạnh} (Volatile); ba cụm còn lại xếp theo
+xu hướng tăng dần thành \emph{Giảm} (Bear), \emph{Tăng} (Bull), \emph{Tăng mạnh} (StrongBull).
+
+\subsection{Các mô hình dự báo}
+
+\textbf{XGBoost}~\cite{xgboost} và \textbf{LightGBM}~\cite{lightgbm} cộng dồn nhiều cây quyết định, cây sau sửa sai
+số của cây trước: $\hat y = \sum_{m=1}^{M} f_m(x)$. Đầu vào là bảng đặc trưng dừng: log-return trễ 1--20 phiên, trung
+bình và độ lệch chuẩn trượt 5--60 phiên, khoảng cách tới MA50/MA200, return các tài sản khác, số sự kiện, ngày
+trong tuần. LightGBM mọc cây theo lá nên nhanh hơn. Nhánh có phân lớp thêm one-hot giai đoạn.
+
+\textbf{SARIMAX} mô hình hóa log-return ngày bằng phần tự hồi quy (AR), trung bình trượt (MA), mùa vụ tuần ($s=5$)
+và biến ngoại sinh $x_t$:
+\begin{equation}
+\phi(L)\Phi(L^s)\, r_t = \beta^\top x_t + \theta(L)\Theta(L^s)\,\varepsilon_t .
+\end{equation}
+$x_t$ gồm return trễ 1 phiên của bạc, USD, S\&P~500, trái phiếu; nhánh có phân lớp thêm biến giả giai đoạn (mỗi giai
+đoạn có độ trôi riêng). Bậc được chọn theo AIC trên Train: ARMA(2,2), không có thành phần mùa vụ. Dự báo $h$ phiên
+là tổng dự báo từng ngày, tính bằng bộ lọc Kalman với tham số cố định.
+
+\textbf{Prophet}~\cite{prophet} phân rã log-giá thành xu hướng từng đoạn, mùa vụ năm/tuần và biến hồi quy:
+$y(t) = g(t) + s(t) + \beta^\top z(t) + \varepsilon_t$. Log-return dự báo là $\hat y(t+h) - \hat y(t)$. Nhánh có phân
+lớp thêm biến ``số phiên tích lũy ở mỗi giai đoạn'' để độ dốc xu hướng thay đổi theo giai đoạn. Prophet được fit lại
+mỗi 21 phiên, chỉ dùng dữ liệu trước đó.
+
+\textbf{LSTM}~\cite{lstm} đọc cửa sổ 20--60 phiên gần nhất. Mỗi bước, ô nhớ được cập nhật qua cổng quên $f_t$ và cổng
+vào $i_t$: $c_t = f_t \odot c_{t-1} + i_t \odot \tilde c_t$, giúp nhớ thông tin dài hạn. Đầu vào được chuẩn hóa theo
+tập huấn luyện; nhánh có phân lớp thêm one-hot giai đoạn ở mọi bước. Kết quả lấy trung bình 3 lần khởi tạo.
+
+\textbf{Chọn tham số công bằng.} Mỗi mô hình chỉ chọn tham số \emph{một lần} cho mỗi $h$ (Optuna, lưới hoặc AIC) trên
+các fold walk-forward của Train, với mục tiêu là sai số trung bình của \emph{cả hai nhánh}. Nhờ vậy, tham số không
+nghiêng về nhánh nào. Mô hình cây lấy trung bình 5 lần khởi tạo để loại nhiễu ngẫu nhiên.
+
+\subsection{Khoảng dự báo và tiêu chí đánh giá}
+
+\textbf{Khoảng dự báo conformal}~\cite{lei}. Từ sai số dự báo ngoài mẫu $e = y - \hat y$ trên các fold walk-forward
+2004--2017, lấy $q_\alpha$ là phân vị mức $\lceil (n{+}1)(1{-}\alpha)\rceil/n$ của $|e|$. Khoảng dự báo là
+$[P_t e^{\hat y - q_\alpha},\, P_t e^{\hat y + q_\alpha}]$. Nhánh không phân lớp dùng \emph{một} $q_\alpha$ cho mọi ngày;
+nhánh có phân lớp dùng $q_\alpha$ \emph{riêng cho từng giai đoạn}.
+
+\textbf{Dự báo điểm.} MAE, RMSE và MASE~\cite{mase} $=\text{MAE}_\text{mô hình}/\text{MAE}_\text{naive}$, trong đó naive
+dự báo $\hat P_{t+h} = P_t$. MASE $<1$ nghĩa là tốt hơn naive. Kiểm định Diebold--Mariano~\cite{dm} với hiệu chỉnh
+Harvey~\cite{hln} so sánh sai số tuyệt đối của hai nhánh; DM $<0$ và $p<0.05$ nghĩa là nhánh có phân lớp tốt hơn.
+
+\textbf{Khoảng dự báo.} Coverage là tỷ lệ giá thật nằm trong khoảng (càng sát mức danh nghĩa càng tốt). Điểm
+Winkler~\cite{gneiting} $W = (u-l) + \tfrac{2}{\alpha}(l-y)\mathbb{1}_{y<l} + \tfrac{2}{\alpha}(y-u)\mathbb{1}_{y>u}$ phạt
+khoảng rộng và phạt khi giá nằm ngoài. Ngoài ra, chúng tôi đo coverage \emph{trong từng giai đoạn} và dùng kiểm định
+nhị thức (cỡ mẫu hiệu dụng $n/h$ vì sai số $h$ bước chồng lấn) để xem khoảng có bị lệch có ý nghĩa hay không.
+
+% =====================================================================
+\section{Thực nghiệm}
+
+\subsection{Dữ liệu}\label{sec:data}
+
+\textbf{Mô tả.} EGPBD~\cite{egpbd} có 8.030 bản ghi theo ngày (01/2001--12/2022) và 36 thuộc tính, chia thành 4 nhóm
+(Bảng~\ref{tab:data}). Giá vàng tăng từ khoảng 270 lên 1.820 USD/oz, với các đợt biến động mạnh năm 2008, 2013 và 2020
+(Hình~\ref{fig:timeline}).
+
+\begin{table}[t]
+\centering
+\caption{Các nhóm thuộc tính của EGPBD}
+\label{tab:data}
+\footnotesize
+\begin{tabular}{@{}p{1.6cm}p{4.9cm}c@{}}
+\toprule
+Nhóm & Thuộc tính & Kiểu \\
+\midrule
+Thị trường & Giá vàng, bạc, đồng, dầu, bạch kim, palladium, quặng sắt, USD index, S\&P~500, DJI & số thực \\
+Vĩ mô & Lợi suất trái phiếu Mỹ, lạm phát, CPI, lãi suất Fed & số thực \\
+Sự kiện & 18 biến: dữ liệu kinh tế, chính trị, dầu, OPEC, tiền tệ, lạm phát, việc làm, lãi suất\ldots & 0/1 \\
+Target gốc & Giá vàng ngày mai, tuần sau, tháng sau & số thực \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Vấn đề của dữ liệu và tiền xử lý.} Chúng tôi chỉ xử lý ở mức chống nhiễu, không tạo đặc trưng ở bước này:
+\begin{enumerate}
+\item \emph{Ngày không hợp lệ, bản ghi trùng/xung đột}: cách ly 2 dòng thiếu ngày và 11 dòng trùng ngày nhưng khác giá.
+\item \emph{Ngày cuối tuần}: dữ liệu ghi cả thứ Bảy, Chủ nhật (giá lặp lại), nên bị loại; còn 5.729 phiên giao dịch.
+\item \emph{Giá trị thiếu/không hợp lệ} (ví dụ ký tự ``-''): nội suy theo thời gian với giá; điền tiến với biến sự kiện.
+\item \emph{Ngoại lai}: phương pháp IQR phát hiện nhiều điểm ở palladium (791), lạm phát (454), lãi suất Fed (346). Đây
+là biến động thật của thị trường nên chỉ báo cáo, không cắt bỏ.
+\item \emph{Tính dừng}: kiểm định ADF và KPSS cho thấy 13/14 chuỗi giá ở mức gốc không dừng. Chuỗi giá dương được
+chuyển thành log-return $\ln(P_t/P_{t-1})$; chuỗi có thể âm (dầu, lạm phát, lãi suất) dùng sai phân. Sau biến đổi,
+mọi chuỗi đều dừng (ADF $p<0.001$).
+\item \emph{Target}: tính lại từ giá đã làm sạch cho $h = 1, 7, 30$ phiên.
+\end{enumerate}
+
+\textbf{Chia dữ liệu} theo thời gian để tránh rò rỉ tương lai: Train 2001--2017 (4.429 phiên), Validation 2018--2019
+(522 phiên), Test 2020--2022 (778 phiên). Trong Train dùng 14 fold walk-forward (cửa sổ mở rộng, mỗi fold kiểm tra 1
+năm) để chọn tham số. Các dòng có ngày target vượt ranh giới tập bị loại (purge).
+
+\subsection{Kết quả phân cụm K-Means}
+
+Chúng tôi thử $k = 2$ đến $8$ và 5 bộ đặc trưng. Bộ (xu hướng 60, biến động 20) với $k=4$ được chọn vì cân bằng
+tốt giữa Davies--Bouldin (0,878), Calinski--Harabasz (2.941), độ bền giai đoạn (trung bình 13,9 phiên/đợt so với 3,6
+phiên nếu dùng log-return trong ngày) và khả năng tách biệt rủi ro tương lai. Silhouette ổn định trên cả ba tập
+(Train 0,367; Val 0,352; Test 0,400). Hình~\ref{fig:scatter} cho thấy bốn cụm tách rõ theo hai trục.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{kmeans_cluster_scatter.png}
+\caption{Bốn giai đoạn K-Means trên Train theo xu hướng 60 phiên (trục ngang) và độ biến động 20 phiên (trục dọc).}
+\label{fig:scatter}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Thống kê giai đoạn. Biến động năm hóa (\%) và biến động 20 phiên \emph{tiếp theo} trên Test (ngoài mẫu).}
+\label{tab:regime}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Giai đoạn & Tỷ lệ Train & Biến động & Ngày Test & Biến động \\
+ & (\%) & Train & & 20 phiên tới \\
+\midrule
+Giảm (Bear) & 33,9 & 16,4 & 357 & 13,3 \\
+Tăng (Bull) & 44,0 & 14,5 & 287 & 13,3 \\
+Tăng mạnh & 16,1 & 22,5 & 105 & 18,4 \\
+Biến động mạnh & 6,0 & 29,3 & 29 & 26,3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:regime} cho một kết quả quan trọng: nhãn giai đoạn \emph{dự báo được mức rủi ro tương lai}. Trên Test,
+sau ngày bị gán Biến động mạnh, biến động 20 phiên tiếp theo là 26,3\%, gần gấp đôi giai đoạn Giảm/Tăng (13,3\%).
+Ngược lại, lợi suất tương lai giữa các giai đoạn không khác nhau ổn định, tức giai đoạn chứa thông tin về
+\emph{rủi ro} nhiều hơn về \emph{hướng} giá.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{kmeans_regime_timeline.png}
+\caption{Giá vàng 2001--2022 tô màu theo giai đoạn K-Means. Đường đứt đánh dấu ranh giới Validation và Test.}
+\label{fig:timeline}
+\end{figure*}
+
+\subsection{Kết quả dự báo điểm}
+
+Bảng~\ref{tab:mase} và Hình~\ref{fig:mase} so sánh MASE trên Test. MAE của naive là 12,7; 35,7 và 68,4 USD/oz với
+$h = 1, 7, 30$.
+
+\begin{table}[t]
+\centering
+\caption{MASE trên Test (thấp hơn là tốt hơn; $<1$ là tốt hơn naive). B: không phân lớp, K: có phân lớp.}
+\label{tab:mase}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multirow{2}{*}{Mô hình} & \multicolumn{2}{c}{$h=1$} & \multicolumn{2}{c}{$h=7$} & \multicolumn{2}{c}{$h=30$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & B & K & B & K & B & K \\
+\midrule
+XGBoost  & 1,003 & 1,003 & 0,996 & 0,996 & 1,031 & 1,031 \\
+LightGBM & 1,004 & 1,004 & 0,995 & 0,995 & 1,033 & 1,033 \\
+SARIMAX  & 1,021 & 1,019 & 0,994 & 0,998 & 1,032 & 1,014 \\
+Prophet  & 1,011 & 1,034 & 1,028 & 1,077 & 1,101 & 1,270 \\
+LSTM     & 1,010 & 1,011 & 0,993 & 0,999 & 1,000 & 1,021 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{all_models_mase.png}
+\caption{MASE trên Test của 5 mô hình, hai nhánh; đường đứt là mức naive.}
+\label{fig:mase}
+\end{figure*}
+
+Nhận xét:
+\begin{itemize}
+\item \textbf{Không mô hình nào vượt naive rõ rệt.} MASE nằm trong khoảng 0,99--1,04 (trừ Prophet). Điều này phù hợp
+với hiểu biết rằng giá vàng ngắn hạn gần như bước ngẫu nhiên. Tốt nhất là LSTM nhánh không phân lớp (MASE trung bình 1,001).
+\item \textbf{K-Means không cải thiện dự báo điểm.} Kiểm định DM: 0/15 cấu hình có phân lớp tốt hơn có ý nghĩa; chỉ
+Prophet $h=1$ kém hơn có ý nghĩa ($p<0{,}001$). Với XGBoost và LightGBM, hai nhánh gần như trùng nhau vì cây gần như
+không dùng biến giai đoạn (tỷ trọng gain $\approx 0\%$).
+\item \textbf{Prophet kém nhất ở nhánh có phân lớp}: mô hình học độ trôi khoảng $-53\%$/năm cho giai đoạn Giảm và
+Biến động mạnh rồi giữ nguyên khi dự báo xa, nên sai số tăng mạnh ở $h=30$.
+\end{itemize}
+
+\textbf{Vì sao không cải thiện?} Nhãn K-Means được tính từ xu hướng 60 phiên và biến động 20 phiên, hai đại lượng mà
+mô hình đã có trong đặc trưng. Nhãn chỉ ``nén'' lại thông tin sẵn có nên không cho biết thêm về \emph{hướng} giá.
+
+\subsection{Kết quả khoảng dự báo theo giai đoạn}
+
+Nếu chỉ tính trung bình mọi ngày, khoảng dự báo hai nhánh khá giống nhau (Winkler thay đổi $-4\%$ ở mức 95\%, chưa
+có ý nghĩa thống kê) vì ngày biến động mạnh chỉ chiếm 3,7\% Test. Khác biệt hiện rõ khi xét \emph{từng giai đoạn}
+(Bảng~\ref{tab:calib}, Hình~\ref{fig:calib}).
+
+\begin{table}[t]
+\centering
+\caption{Độ tin cậy của khoảng dự báo theo giai đoạn trên Test (5 mô hình $\times$ 3 khoảng $h$ $\times$ 4 giai đoạn = 60 cấu hình mỗi mức).}
+\label{tab:calib}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Khoảng 80\%} & \multicolumn{2}{c}{Khoảng 95\%} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & B & K & B & K \\
+\midrule
+Lệch coverage TB (điểm \%) & 7,9 & 6,1 & 6,1 & 2,9 \\
+Số cấu hình lệch có ý nghĩa & 10 & \textbf{0} & 7 & \textbf{0} \\
+Coverage ở Biến động mạnh (\%) & 66,7 & 79,3 & 81,4 & 97,7 \\
+\midrule
+Wilcoxon (K lệch ít hơn B) & \multicolumn{2}{c}{$p = 0{,}037$} & \multicolumn{2}{c}{$p = 8\cdot 10^{-5}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{calibration_by_regime.png}
+\caption{Coverage thực tế trong từng giai đoạn (cột: trung bình mọi mô hình và $h$; chấm: từng cấu hình; dấu $\times$: lệch có ý nghĩa). Đường đứt là mức danh nghĩa.}
+\label{fig:calib}
+\end{figure*}
+
+\begin{itemize}
+\item \textbf{Không phân lớp}: một độ rộng chung cho mọi ngày khiến khoảng \emph{quá hẹp khi biến động mạnh} (khoảng
+95\% chỉ chứa giá thật 81\% số lần) và \emph{quá rộng khi thị trường êm}. Có 17 cấu hình bị lệch có ý nghĩa.
+\item \textbf{Có phân lớp}: K-Means nhận ra giai đoạn rủi ro, khoảng được nới rộng (khoảng 95\% ở giai đoạn Biến
+động mạnh rộng trung bình 421 USD thay vì 237 USD) và thu hẹp khi êm (giai đoạn Tăng: 222 thay vì 260 USD).
+Không còn cấu hình nào lệch có ý nghĩa; kiểm định Wilcoxon xác nhận mức lệch giảm có ý nghĩa ở cả hai mức tin cậy.
+\end{itemize}
+
+Nói cách khác, K-Means không giúp đoán giá đi lên hay xuống, nhưng giúp mô hình \emph{biết khi nào nên kém chắc chắn
+hơn}. Đây là thông tin có giá trị cho quản lý rủi ro.
+
+% =====================================================================
+\section{Kết luận}
+
+\textbf{Kết quả chính.} Trên dữ liệu giá vàng 2001--2022, với 5 mô hình và quy trình so sánh có kiểm soát:
+(1) phân lớp giai đoạn bằng K-Means \emph{không} làm dự báo giá tốt hơn; mọi mô hình chỉ ngang dự báo ngây thơ;
+(2) phân lớp \emph{có} làm khoảng dự báo đáng tin cậy hơn trong từng giai đoạn, đặc biệt lúc thị trường biến động mạnh.
+
+\textbf{Ưu điểm.} Quy trình công bằng (cùng dữ liệu, cùng tham số, nhiều lần khởi tạo, kiểm định thống kê); K-Means
+đơn giản, nhanh, dễ giải thích; không rò rỉ dữ liệu tương lai (đặc trưng chỉ dùng quá khứ, K-Means chỉ fit trên Train).
+
+\textbf{Hạn chế.} Tập Test chỉ 3 năm, giai đoạn Biến động mạnh chỉ có 29 ngày; kiểm định nhị thức dùng cỡ mẫu hiệu
+dụng $n/h$ là xấp xỉ; giai đoạn được giữ nguyên trong suốt khoảng dự báo.
+
+\textbf{Hướng phát triển.} (1) Dùng giai đoạn cho các bài toán về rủi ro như dự báo độ biến động hoặc Value-at-Risk;
+(2) thử mô hình chuyển trạng thái Markov~\cite{hamilton} hoặc phân cụm theo phân phối~\cite{horvath} để so sánh với
+K-Means; (3) thêm dữ liệu tin tức để có thông tin mới về hướng giá; (4) kiểm tra trên các tài sản khác như bạc, dầu.
+
+% =====================================================================
+\begin{thebibliography}{99}
+
+\bibitem{egpbd} F. Mansour and W. Etaiwi, ``EGPBD: An event-based gold price benchmark dataset,'' in \emph{Proc. Int.
+Conf. Electrical, Computer, Communications and Mechatronics Engineering (ICECCME)}, Tenerife, Spain, 2023,
+doi: 10.1109/ICECCME57830.2023.10252987.
+
+\bibitem{tripathy} N. P. Tripathy, ``Forecasting gold price with auto regressive integrated moving average model,''
+\emph{International Journal of Economics and Financial Issues}, vol. 7, no. 4, pp. 324--329, 2017.
+
+\bibitem{livieris} I. E. Livieris, E. Pintelas, and P. Pintelas, ``A CNN--LSTM model for gold price time-series
+forecasting,'' \emph{Neural Computing and Applications}, vol. 32, no. 23, pp. 17351--17360, 2020.
+
+\bibitem{hamilton} J. D. Hamilton, ``A new approach to the economic analysis of nonstationary time series and the
+business cycle,'' \emph{Econometrica}, vol. 57, no. 2, pp. 357--384, 1989.
+
+\bibitem{horvath} B. Horvath, Z. Issa, and A. Muguruza, ``Clustering market regimes using the Wasserstein distance,''
+arXiv:2110.11848, 2021.
+
+\bibitem{kmeans} J. MacQueen, ``Some methods for classification and analysis of multivariate observations,'' in
+\emph{Proc. 5th Berkeley Symp. Mathematical Statistics and Probability}, vol. 1, 1967, pp. 281--297.
+
+\bibitem{xgboost} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. 22nd ACM
+SIGKDD Int. Conf. Knowledge Discovery and Data Mining}, San Francisco, USA, 2016, pp. 785--794.
+
+\bibitem{lightgbm} G. Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in
+\emph{Advances in Neural Information Processing Systems 30}, Long Beach, USA, 2017, pp. 3146--3154.
+
+\bibitem{prophet} S. J. Taylor and B. Letham, ``Forecasting at scale,'' \emph{The American Statistician}, vol. 72,
+no. 1, pp. 37--45, 2018.
+
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8,
+pp. 1735--1780, 1997.
+
+\bibitem{dm} F. X. Diebold and R. S. Mariano, ``Comparing predictive accuracy,'' \emph{Journal of Business \& Economic
+Statistics}, vol. 13, no. 3, pp. 253--263, 1995.
+
+\bibitem{hln} D. Harvey, S. Leybourne, and P. Newbold, ``Testing the equality of prediction mean squared errors,''
+\emph{International Journal of Forecasting}, vol. 13, no. 2, pp. 281--291, 1997.
+
+\bibitem{lei} J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, and L. Wasserman, ``Distribution-free predictive
+inference for regression,'' \emph{Journal of the American Statistical Association}, vol. 113, no. 523,
+pp. 1094--1111, 2018.
+
+\bibitem{mase} R. J. Hyndman and A. B. Koehler, ``Another look at measures of forecast accuracy,''
+\emph{International Journal of Forecasting}, vol. 22, no. 4, pp. 679--688, 2006.
+
+\bibitem{gneiting} T. Gneiting and A. E. Raftery, ``Strictly proper scoring rules, prediction, and estimation,''
+\emph{Journal of the American Statistical Association}, vol. 102, no. 477, pp. 359--378, 2007.
+
+\end{thebibliography}
+
+% =====================================================================
+\clearpage
+\appendices
+
+\section{Phân công công việc}
+
+\begin{table}[h]
+\centering
+\caption{Phân công công việc và phần báo cáo phụ trách (điền tên thành viên)}
+\footnotesize
+\begin{tabular}{@{}p{1.8cm}p{3.4cm}p{2.4cm}@{}}
+\toprule
+Thành viên & Công việc & Phần báo cáo \\
+\midrule
+Thành viên 1 & Thu thập, tiền xử lý dữ liệu; K-Means & Mục IV-A, IV-B \\
+Thành viên 2 & XGBoost, LightGBM, SARIMAX & Mục III-D, IV-C \\
+Thành viên 3 & Prophet, LSTM; khoảng dự báo & Mục III-E, IV-D \\
+Thành viên 4 & Ứng dụng web, tổng hợp báo cáo & Mục I, II, V \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mã nguồn và cách chạy}
+
+Mã nguồn: \url{https://github.com/<ten-nhom>/<ten-repo>} (thay bằng link của nhóm).
+
+\begin{itemize}
+\item \texttt{source/preprocessing\_v3/}: tiền xử lý (bước 01--07) và K-Means (bước 08).
+\item \texttt{source/model/<mô hình>\_model/}: đặc trưng và huấn luyện từng mô hình; \texttt{source/model/common/}: đánh
+giá, khoảng dự báo dùng chung.
+\item \texttt{source/model/report\_forecast.py}: sinh bảng, hình và kiểm định so sánh hai nhánh.
+\item \texttt{app.py}, \texttt{pages/}: ứng dụng web Streamlit (chọn có/không phân lớp, chọn mô hình, xem dự báo).
+\end{itemize}
+
+Chạy toàn bộ: \texttt{python -m source.run\_pipeline}; mở web: \texttt{streamlit run app.py}.
+
+\section{Hình bổ sung}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{sarimax_intervals_h7.png}
+\caption{Khoảng dự báo 80\% của SARIMAX trên Test ($h=7$). Trên: không phân lớp; dưới: có phân lớp. Chấm đỏ là ngày
+giá thật nằm ngoài khoảng.}
+\end{figure}
+
+\end{document}

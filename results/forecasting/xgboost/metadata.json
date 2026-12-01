@@ -1,0 +1,125 @@
+{
+  "model": "xgboost",
+  "created": "2026-12-01 05:24",
+  "tasks": {
+    "base": "Không phân lớp",
+    "kmeans": "Có phân lớp K-Means"
+  },
+  "clustering_algorithm": "kmeans",
+  "horizons": [
+    1,
+    7,
+    30
+  ],
+  "dataset_version": "processed_v3",
+  "target": "target_logret_h{h} (quy đổi ra giá khi đánh giá)",
+  "xgboost_version": "3.4.1",
+  "shared_params": true,
+  "tuning": "Optuna TPE, 30 trials, 3 walk-forward folds cuối (purged); mục tiêu = MAE trung bình của cả 2 nhánh → CHUNG tham số cho 2 nhánh",
+  "final_fit": "Số cây chung (trung bình early stopping theo Val của 2 nhánh); Val: fit Train; Test: fit Train+Val; trung bình 5 seed",
+  "importance": "gain (trung bình các seed)",
+  "runs": {
+    "h1": {
+      "params": {
+        "learning_rate": 0.051178983273766084,
+        "max_depth": 6,
+        "min_child_weight": 41,
+        "subsample": 0.7524014513898416,
+        "colsample_bytree": 0.30303829699804574,
+        "reg_alpha": 0.0015937911887945553,
+        "reg_lambda": 0.8588680767590992,
+        "gamma": 0.6587330521183178
+      },
+      "n_trees": 2,
+      "es_trees_per_branch": {
+        "base": 1,
+        "kmeans": 4
+      },
+      "cv_mae_pct": 0.6047903053298861,
+      "base": {
+        "rows": {
+          "train": 4229,
+          "val": 521,
+          "test": 777
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4229,
+          "val": 521,
+          "test": 777
+        },
+        "n_features": 77
+      }
+    },
+    "h7": {
+      "params": {
+        "learning_rate": 0.04552278326259936,
+        "max_depth": 2,
+        "min_child_weight": 85,
+        "subsample": 0.8874416977296788,
+        "colsample_bytree": 0.9105526363883866,
+        "reg_alpha": 0.36745860140313774,
+        "reg_lambda": 23.36431258563763,
+        "gamma": 2.145593884673442
+      },
+      "n_trees": 2,
+      "es_trees_per_branch": {
+        "base": 3,
+        "kmeans": 1
+      },
+      "cv_mae_pct": 1.9013092583216717,
+      "base": {
+        "rows": {
+          "train": 4223,
+          "val": 515,
+          "test": 771
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4223,
+          "val": 515,
+          "test": 771
+        },
+        "n_features": 77
+      }
+    },
+    "h30": {
+      "params": {
+        "learning_rate": 0.0168737978333041,
+        "max_depth": 2,
+        "min_child_weight": 86,
+        "subsample": 0.9674844910171317,
+        "colsample_bytree": 0.982473795489593,
+        "reg_alpha": 0.8474834126439496,
+        "reg_lambda": 9.184983109896054,
+        "gamma": 3.194099769246566
+      },
+      "n_trees": 4,
+      "es_trees_per_branch": {
+        "base": 2,
+        "kmeans": 6
+      },
+      "cv_mae_pct": 3.777343458038731,
+      "base": {
+        "rows": {
+          "train": 4200,
+          "val": 492,
+          "test": 748
+        },
+        "n_features": 72
+      },
+      "kmeans": {
+        "rows": {
+          "train": 4200,
+          "val": 492,
+          "test": 748
+        },
+        "n_features": 77
+      }
+    }
+  }
+}

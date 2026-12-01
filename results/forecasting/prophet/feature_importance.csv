@@ -1,0 +1,10 @@
+model,branch,horizon,feature,importance_gain,drift_per_day
+prophet,kmeans,1,regime_days_Bear,0.4843334132422961,-0.002085700575780736
+prophet,kmeans,1,regime_days_StrongBull,0.02562517310242025,0.00011035050820964409
+prophet,kmeans,1,regime_days_Volatile,0.49004141365528353,-0.00211028112178979
+prophet,kmeans,7,regime_days_Bear,0.4843334132422961,-0.002085700575780736
+prophet,kmeans,7,regime_days_StrongBull,0.02562517310242025,0.00011035050820964409
+prophet,kmeans,7,regime_days_Volatile,0.49004141365528353,-0.00211028112178979
+prophet,kmeans,30,regime_days_Bear,0.4843334132422961,-0.002085700575780736
+prophet,kmeans,30,regime_days_StrongBull,0.02562517310242025,0.00011035050820964409
+prophet,kmeans,30,regime_days_Volatile,0.49004141365528353,-0.00211028112178979
